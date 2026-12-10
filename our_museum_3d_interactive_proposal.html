@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Our Museum — Curated by Rion for Tasmim</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --alabaster: #FBF9F5;
+      --ivory-glass: rgba(251, 249, 245, 0.88);
+      --espresso: #1B1917;
+      --champagne: #B08D57;
+      --champagne-border: rgba(176, 141, 87, 0.34);
+      --muted-rose: #C86D75;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--alabaster);
+      color: var(--espresso);
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    .font-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Editorial Frosted Ivory Glass */
+    .editorial-glass {
+      background: var(--ivory-glass);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--champagne-border);
+    }
+
+    .hairline-gold {
+      border: 1px solid var(--champagne-border);
+    }
+
+    /* Subtle Gold Shimmer CTA */
+    .btn-editorial-primary {
+      background-color: var(--espresso);
+      color: var(--alabaster);
+      border: 1px solid rgba(176, 141, 87, 0.55);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+    .btn-editorial-primary::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 80%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(176, 141, 87, 0.32), transparent);
+      animation: goldShimmer 3.6s ease-in-out infinite;
+    }
+    .btn-editorial-primary:active {
+      transform: scale(0.985);
+    }
+
+    @keyframes goldShimmer {
+      0%, 55% { left: -120%; }
+      100% { left: 150%; }
+    }
+
+    /* Atmospheric Landing Vignette over live 3D Gallery */
+    .landing-vignette {
+      background:
+        radial-gradient(circle at 50% 44%, rgba(251, 249, 245, 0.68) 0%, rgba(251, 249, 245, 0.86) 58%, rgba(244, 238, 228, 0.95) 100%);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+
+    /* Floating Rion Speech Pill */
+    @keyframes subtleBob {
+      0%, 100% { transform: translate(-50%, -100%) translateY(0px); }
+      50% { transform: translate(-50%, -100%) translateY(-4px); }
+    }
+    .speech-pill {
+      animation: subtleBob 2.8s ease-in-out infinite;
+    }
+
+    /* Delicate Rose-Gold Petal & Heart Fall */
+    @keyframes petalFall {
+      0% {
+        transform: translateY(-6vh) translateX(0px) rotate(0deg);
+        opacity: 0;
+      }
+      12% { opacity: 0.92; }
+      100% {
+        transform: translateY(105dvh) translateX(28px) rotate(320deg);
+        opacity: 0;
+      }
+    }
+    .petal-particle {
+      position: fixed;
+      top: -28px;
+      pointer-events: none;
+      z-index: 48;
+      animation: petalFall linear forwards;
+    }
+
+    .safe-top {
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(176, 141, 87, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-Bleed 3D Architectural Gallery Canvas -->
+  <div id="webgl-container"></div>
+
+  <!-- 2D Rose-Gold Confetti Layer -->
+  <div id="confetti-layer" class="fixed inset-0 pointer-events-none z-45 overflow-hidden"></div>
+
+  <!-- =========================================================
+       1. LUXURY EDITORIAL LANDING SCREEN
+       ========================================================= -->
+  <section id="landing-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-between landing-vignette px-6 safe-top safe-bottom transition-opacity duration-700">
+    <div class="w-full max-w-md flex items-center justify-between pt-1 opacity-85">
+      <span class="text-[10px] font-semibold tracking-[0.22em] uppercase text-[#6E655B]">Wing I &middot; Digital Archive</span>
+      <span class="text-[10px] font-semibold tracking-[0.22em] uppercase text-[#B08D57]">No. 01 / 01</span>
+    </div>
+
+    <div class="w-full max-w-sm flex flex-col items-center text-center my-auto px-2">
+      <div class="w-8 h-[1px] bg-[#B08D57]/60 mb-5"></div>
+
+      <p class="text-[10px] sm:text-[11px] font-semibold tracking-[0.26em] uppercase text-[#786D61]">
+        PRIVATE DIGITAL EXHIBITION &middot; EST. 2026
+      </p>
+
+      <h1 class="font-editorial text-[52px] sm:text-[62px] font-semibold leading-[1.02] tracking-[-0.01em] text-[#1B1917] mt-3">
+        Our Museum
+      </h1>
+
+      <p class="font-editorial italic text-xl sm:text-2xl text-[#574F46] mt-2">
+        Curated by Rion for Tasmim
+      </p>
+
+      <div class="w-12 h-[1px] bg-[#B08D57]/45 my-7"></div>
+
+      <button id="enter-exhibition-btn" type="button" class="btn-editorial-primary w-full max-w-[260px] h-[52px] px-7 rounded-full text-sm font-medium tracking-[0.06em] flex items-center justify-center gap-2.5 cursor-pointer">
+        <span>Enter Exhibition</span>
+        <span class="text-[#D4B483] text-base leading-none">&rarr;</span>
+      </button>
+
+      <button id="landing-customize-btn" type="button" class="mt-4 text-xs font-medium text-[#6E655B] hover:text-[#1B1917] tracking-wide underline underline-offset-4 decoration-[#B08D57]/50 py-2 px-3 cursor-pointer">
+        Personalize Gallery Plates (6 Photos)
+      </button>
+    </div>
+
+    <div class="w-full max-w-md text-center pb-1">
+      <p class="text-[10px] tracking-[0.2em] uppercase text-[#8A8075]">
+        Interactive Architectural Gallery
+      </p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. MINIMALIST IN-EXHIBITION HUD (ZERO CLUTTER)
+       ========================================================= -->
+  <div id="exhibition-hud" class="fixed inset-0 z-20 pointer-events-none hidden flex-col justify-between px-4 safe-top safe-bottom">
+
+    <!-- Top Sleek 44px Glass Bar -->
+    <header class="w-full max-w-lg mx-auto flex items-center justify-between gap-2 h-[44px]">
+      <!-- Left: Compact Crest + 5 Chapter Dots -->
+      <div class="pointer-events-auto editorial-glass h-[44px] px-3.5 rounded-full flex items-center gap-2.5">
+        <span class="font-editorial font-semibold text-base tracking-tight text-[#1B1917]">Our Museum</span>
+        <span class="w-[1px] h-3.5 bg-[#B08D57]/35"></span>
+        <div id="chapter-dots" class="flex items-center gap-1.5" aria-label="Exhibition Chapters">
+          <span class="w-3 h-1.5 rounded-full bg-[#1B1917] transition-all duration-300"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#1B1917]/20 transition-all duration-300"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#1B1917]/20 transition-all duration-300"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#1B1917]/20 transition-all duration-300"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#1B1917]/20 transition-all duration-300"></span>
+        </div>
+      </div>
+
+      <!-- Right: Photos + Audio + Reset -->
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button id="hud-photos-btn" type="button" class="editorial-glass h-[44px] px-3.5 rounded-full flex items-center gap-1.5 text-xs font-semibold text-[#1B1917] active:scale-95 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-[#B08D57]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+            <circle cx="8.5" cy="9.5" r="1.5"></circle>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-4.5-4.5L7 20"></path>
+          </svg>
+          <span>Photos</span>
+        </button>
+
+        <button id="hud-audio-btn" type="button" aria-label="Toggle Ambient Piano" class="editorial-glass h-[44px] px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold text-[#1B1917] active:scale-95 transition cursor-pointer">
+          <svg id="waveform-on" class="w-4 h-4 text-[#B08D57] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
+          </svg>
+          <svg id="waveform-off" class="w-4 h-4 text-[#8A8075]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 11v2M8 11v2M12 11v2M16 11v2M20 11v2" />
+          </svg>
+          <span class="hidden sm:inline">Audio</span>
+        </button>
+
+        <button id="hud-reset-btn" type="button" aria-label="Restart Exhibition" class="editorial-glass w-[44px] h-[44px] rounded-full flex items-center justify-center text-[#574F46] active:scale-95 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M20.49 9A9 9 0 005.64 5.64L4 7m16 10l-1.64 1.36A9 9 0 013.51 15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Editorial Keepsake Celebration Card (Shown after "Yes") -->
+    <div id="keepsake-banner" class="hidden mx-auto mt-2 editorial-glass px-5 py-4 rounded-2xl text-center max-w-xs pointer-events-auto shadow-sm">
+      <p class="text-[10px] font-semibold tracking-[0.22em] uppercase text-[#B08D57]">Plot Twist &middot; Gotcha!</p>
+      <p class="font-editorial italic text-[26px] font-semibold text-[#1B1917] leading-tight mt-1">
+        Haha, moja korchilam! 😂❤️
+      </p>
+      <p class="text-xs text-[#574F46] mt-1.5 leading-relaxed">
+        Just messing with you &mdash; hope this little museum made you smile! ✨
+      </p>
+      <div class="grid grid-cols-2 gap-2 mt-3.5 pt-3 border-t border-[#B08D57]/25">
+        <button id="banner-memories-btn" type="button" class="h-[36px] rounded-xl hairline-gold text-[11px] font-semibold text-[#1B1917] hover:bg-[#F3EDE2] active:scale-95 transition cursor-pointer">
+          View Memories
+        </button>
+        <button id="banner-replay-btn" type="button" class="h-[36px] rounded-xl bg-[#1B1917] text-[11px] font-semibold text-[#FBF9F5] active:scale-95 transition cursor-pointer">
+          Replay Tour
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Rion Speech Pill -->
+    <div id="speech-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-10">
+      <div id="rion-speech-pill" class="hidden absolute editorial-glass px-3.5 py-1.5 rounded-full text-xs font-medium text-[#1B1917] whitespace-nowrap speech-pill">
+        <span id="rion-speech-copy">Carrying you forever 💕</span>
+      </div>
+    </div>
+
+    <!-- Bottom Guided Exhibition Dock + Optional Free Walk Thumb-Stick -->
+    <div class="w-full max-w-lg mx-auto flex flex-col items-center gap-2.5">
+      <!-- Contextual Frame Quick-Inspect Pill -->
+      <button id="inspect-plate-btn" type="button" class="pointer-events-auto hidden editorial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#1B1917] flex items-center gap-2 active:scale-95 transition cursor-pointer">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#B08D57]"></span>
+        <span id="inspect-plate-label">View Memory</span>
+      </button>
+
+      <div class="w-full flex items-end justify-center gap-3 relative">
+        <!-- Optional Translucent Left-Thumb Virtual Joystick (Hidden until Free Walk toggled ON) -->
+        <div id="freewalk-stick-container" class="pointer-events-auto hidden shrink-0 mb-1">
+          <div id="joystick-zone" class="relative w-[86px] h-[86px] rounded-full editorial-glass flex items-center justify-center touch-none">
+            <div class="w-9 h-9 rounded-full border border-[#B08D57]/40 pointer-events-none"></div>
+            <div id="joystick-knob" class="w-8 h-8 rounded-full bg-[#1B1917] border border-[#B08D57]/60 absolute pointer-events-none"></div>
+          </div>
+        </div>
+
+        <!-- Primary Editorial Bottom Guided Tour Card -->
+        <div class="pointer-events-auto editorial-glass w-full max-w-[400px] rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span id="dock-chapter-tag" class="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#B08D57]">
+              Chapter I &middot; First Memories
+            </span>
+
+            <button id="freewalk-toggle-btn" type="button" aria-pressed="false" class="px-2.5 py-1 rounded-full hairline-gold text-[10px] font-semibold tracking-wider uppercase text-[#6E655B] hover:text-[#1B1917] transition cursor-pointer">
+              Free Walk
+            </button>
+          </div>
+
+          <p id="dock-guidance-text" class="text-xs sm:text-[13px] text-[#3F3A34] leading-relaxed">
+            Begin our walk down the gallery aisle where every frame holds a piece of us.
+          </p>
+
+          <button id="dock-primary-btn" type="button" class="btn-editorial-primary w-full h-[48px] px-5 rounded-xl text-[13px] font-semibold tracking-[0.04em] flex items-center justify-center gap-2 cursor-pointer">
+            <span id="dock-primary-label">Continue Tour</span>
+            <span class="text-[#D4B483]">&rarr;</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       3. POLAROID MEMORY VIEWER MODAL
+       ========================================================= -->
+  <div id="catalog-modal" class="fixed inset-0 z-50 bg-[#1B1917]/55 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#FBF9F5] hairline-gold p-5 flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-[#B08D57]/25">
+        <span id="catalog-plate-num" class="text-[10px] font-semibold tracking-[0.24em] uppercase text-[#B08D57]">
+          Plate 01 &middot; 2024
+        </span>
+        <button id="close-catalog-btn" type="button" class="w-8 h-8 rounded-full hairline-gold flex items-center justify-center text-xs text-[#574F46] hover:text-[#1B1917] active:scale-95 cursor-pointer">
+          &#10005;
+        </button>
+      </div>
+
+      <div class="w-full aspect-[4/5] max-h-[270px] my-4 rounded-xl overflow-hidden bg-[#F2ECE1] hairline-gold p-2">
+        <img id="catalog-artwork-img" alt="Exhibition Plate" class="w-full h-full object-cover rounded-lg" />
+      </div>
+
+      <div class="text-center px-1">
+        <p id="catalog-date" class="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#8A8075]">2024</p>
+        <h3 id="catalog-title" class="font-editorial text-2xl font-semibold text-[#1B1917] mt-0.5">Starry Rooftop Night</h3>
+        <p id="catalog-caption" class="font-editorial italic text-base text-[#574F46] mt-1.5 leading-snug">
+          "Under a quiet city sky, every conversation with you felt effortless."
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mt-5 pt-3 border-t border-[#B08D57]/25">
+        <button id="catalog-prev-btn" type="button" class="h-[44px] rounded-xl hairline-gold text-xs font-semibold text-[#1B1917] hover:bg-[#F3EDE2] active:scale-95 transition cursor-pointer">
+          &larr; Previous
+        </button>
+        <button id="catalog-next-btn" type="button" class="h-[44px] rounded-xl bg-[#1B1917] text-xs font-semibold text-[#FBF9F5] active:scale-95 transition cursor-pointer">
+          Next &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       4. VISUAL 6-CARD PHOTO CUSTOMIZER BOTTOM SHEET
+       ========================================================= -->
+  <div id="customizer-sheet" class="fixed inset-0 z-50 bg-[#1B1917]/55 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl bg-[#FBF9F5] hairline-gold p-5 flex flex-col safe-bottom">
+      <div class="w-9 h-1 rounded-full bg-[#B08D57]/35 mx-auto mb-3 sm:hidden"></div>
+
+      <div class="flex items-center justify-between pb-3 border-b border-[#B08D57]/25">
+        <div>
+          <p class="text-[10px] font-semibold tracking-[0.22em] uppercase text-[#B08D57]">Curator Studio</p>
+          <h3 class="font-editorial text-2xl font-semibold text-[#1B1917]">Gallery Memory Plates</h3>
+        </div>
+        <button id="close-customizer-btn" type="button" class="w-9 h-9 rounded-full hairline-gold flex items-center justify-center text-xs text-[#574F46] cursor-pointer">
+          &#10005;
+        </button>
+      </div>
+
+      <label class="mt-3.5 w-full h-[46px] px-4 rounded-xl bg-[#F3EDE2] hairline-gold text-[#1B1917] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition">
+        <span>Upload Up to 6 Photos at Once</span>
+        <input id="bulk-photos-input" type="file" accept="image/*" multiple class="hidden" />
+      </label>
+
+      <!-- 6 Individual Memory Cards with Photo + Caption Edit -->
+      <div id="customizer-grid" class="flex-1 overflow-y-auto custom-scroll py-3.5 grid grid-cols-2 gap-2.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <button id="apply-customizer-btn" type="button" class="btn-editorial-primary w-full h-[48px] rounded-xl text-xs font-semibold tracking-wider uppercase cursor-pointer">
+        Save &amp; Return to Gallery
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       5. EDITORIAL PROPOSAL OVERLAY CARD
+       ========================================================= -->
+  <div id="proposal-overlay" class="fixed inset-0 z-50 bg-[#1B1917]/50 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="relative w-full max-w-sm rounded-3xl bg-[#FBF9F5] hairline-gold p-7 flex flex-col items-center text-center overflow-hidden">
+
+      <button id="close-proposal-overlay-btn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full hairline-gold flex items-center justify-center text-xs text-[#6E655B] cursor-pointer">
+        &#10005;
+      </button>
+
+      <!-- Champagne-Gold Solitaire Ring Emblem -->
+      <div class="w-16 h-16 rounded-full bg-[#F4EDE1] hairline-gold flex items-center justify-center mb-4">
+        <svg class="w-9 h-9" viewBox="0 0 48 48" fill="none">
+          <polygon points="24,6 31,13 24,19 17,13" fill="#FFFFFF" stroke="#B08D57" stroke-width="1.6" stroke-linejoin="round" />
+          <line x1="17" y1="13" x2="31" y2="13" stroke="#B08D57" stroke-width="1.2" />
+          <line x1="24" y1="6" x2="24" y2="19" stroke="#B08D57" stroke-width="1.1" />
+          <circle cx="24" cy="29" r="11" stroke="#B08D57" stroke-width="2.4" />
+          <circle cx="24" cy="29" r="8.8" stroke="#D8BE92" stroke-width="0.8" />
+        </svg>
+      </div>
+
+      <p class="text-[10px] font-semibold tracking-[0.24em] uppercase text-[#B08D57]">
+        Chapter V &middot; The Grand Finale
+      </p>
+
+      <h2 id="proposal-headline" class="font-editorial text-[34px] sm:text-[38px] font-semibold leading-[1.12] text-[#1B1917] mt-2">
+        Will you marry me, Tasmim? 💍
+      </h2>
+
+      <p id="proposal-affection-note" class="font-editorial italic text-lg text-[#574F46] mt-2.5 min-h-[26px]">
+        Every gallery wall in this museum leads to you.
+      </p>
+
+      <p id="proposal-accepted-monogram" class="hidden text-xs font-semibold tracking-[0.22em] uppercase text-[#C86D75] mt-3">
+        Rion &hearts; Tasmim &middot; Forever
+      </p>
+
+      <!-- Interactive Yes & No Buttons -->
+      <div id="proposal-actions" class="w-full flex flex-wrap items-center justify-center gap-3 mt-6 min-h-[68px]">
+        <button id="yes-forever-btn" type="button" class="btn-editorial-primary px-7 py-3.5 rounded-full text-sm font-semibold tracking-wide transition-all duration-200 cursor-pointer">
+          Yes, Forever ❤️
+        </button>
+        <button id="no-playful-btn" type="button" class="px-6 py-3.5 rounded-full hairline-gold bg-transparent text-xs font-semibold text-[#574F46] transition-all duration-200 cursor-pointer">
+          No
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * OUR MUSEUM — Ultra-Luxury Editorial 3D Interactive Proposal
+     * Curated by Rion for Tasmim
+     */
+    (function () {
+      if (typeof THREE === 'undefined') return;
+
+      // ==========================================
+      // 1. EXHIBITION STATE & CURATED PLATES
+      // ==========================================
+      const STATE = {
+        entered: false,
+        chapter: 0, // 0: Chapter I -> 1: Chapter II -> 2: Chapter III -> 3: Chapter IV (Meeting Rion) -> 4: Chapter V (Finale)
+        phase: 'LANDING_PAN', // 'LANDING_PAN' | 'GALLERY_WALK' | 'CARRYING' | 'PROPOSAL' | 'CELEBRATION'
+        freeWalkEnabled: false,
+        noPressCount: 0,
+        accepted: false,
+        audioOn: false,
+        cameraYaw: 0,
+        cameraPitch: 0.16,
+        cameraDist: 4.3,
+        joyX: 0,
+        joyY: 0,
+        waypoints: [],
+        onWaypointsDone: null,
+        activePlateIdx: 0,
+        carryLockTimer: 0
+      };
+
+      const WITTY_NO_PROMPTS = [
+        "Are you sure? 🥺",
+        "Think again, Tasmim! 💕",
+        "My heart only beats for you!",
+        "Nice try, say Yes! ❤️"
+      ];
+
+      const GALLERY_PLATES = [
+        {
+          id: 'plate-1',
+          plateNum: 'PLATE 01',
+          year: '2024',
+          title: 'Starry Rooftop Night',
+          caption: 'Under a quiet city sky, every conversation with you felt effortless.',
+          pos: new THREE.Vector3(-7.15, 2.55, 5.4),
+          rotY: Math.PI / 2,
+          dataUrl: '',
+          mesh: null,
+          plaqueMesh: null
+        },
+        {
+          id: 'plate-2',
+          plateNum: 'PLATE 02',
+          year: '2024',
+          title: 'First Coffee Date',
+          caption: 'Two cups on a corner table and the way your eyes light up when you laugh.',
+          pos: new THREE.Vector3(7.15, 2.55, 5.4),
+          rotY: -Math.PI / 2,
+          dataUrl: '',
+          mesh: null,
+          plaqueMesh: null
+        },
+        {
+          id: 'plate-3',
+          plateNum: 'PLATE 03',
+          year: '2025',
+          title: 'Golden Sunset Horizon',
+          caption: 'Chasing the last amber light of the day, wishing time would slow down.',
+          pos: new THREE.Vector3(-7.15, 2.55, 0.2),
+          rotY: Math.PI / 2,
+          dataUrl: '',
+          mesh: null,
+          plaqueMesh: null
+        },
+        {
+          id: 'plate-4',
+          plateNum: 'PLATE 04',
+          year: '2025',
+          title: 'Handwritten Love Note',
+          caption: 'Every small word kept safe between pages—a quiet promise to always care.',
+          pos: new THREE.Vector3(7.15, 2.55, 0.2),
+          rotY: -Math.PI / 2,
+          dataUrl: '',
+          mesh: null,
+          plaqueMesh: null
+        },
+        {
+          id: 'plate-5',
+          plateNum: 'PLATE 05',
+          year: '2026',
+          title: 'Rainy Walk Together',
+          caption: 'Even in sudden downpours, walking beside you feels like home.',
+          pos: new THREE.Vector3(-7.15, 2.55, -5.0),
+          rotY: Math.PI / 2,
+          dataUrl: '',
+          mesh: null,
+          plaqueMesh: null
+        },
+        {
+          id: 'plate-6',
+          plateNum: 'PLATE 06',
+          year: '2026',
+          title: 'Our Forever Promise',
+          caption: 'Every season ahead, hand in hand—today, tomorrow, and always.',
+          pos: new THREE.Vector3(7.15, 2.55, -5.0),
+          rotY: -Math.PI / 2,
+          dataUrl: '',
+          mesh: null,
+          plaqueMesh: null
+        }
+      ];
+
+      // ==========================================
+      // 2. PROCEDURAL WEB AUDIO ROMANTIC PIANO / CHIMES
+      // ==========================================
+      let audioCtx = null;
+      let ambientLoop = null;
+
+      function initAudioContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function startAmbientPiano() {
+        try {
+          initAudioContext();
+          if (ambientLoop) return;
+
+          const progressions = [
+            [174.61, 261.63, 329.63, 440.00], // Fmaj7
+            [146.83, 220.00, 261.63, 329.63], // Dm9
+            [233.08, 293.66, 349.23, 440.00], // Bbmaj7
+            [261.63, 349.23, 392.00, 523.25]  // Csus4
+          ];
+          let step = 0;
+
+          const triggerNote = () => {
+            if (!STATE.audioOn || !audioCtx) return;
+            const chord = progressions[Math.floor(step / 4) % progressions.length];
+            const freq = chord[step % 4];
+            const now = audioCtx.currentTime;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.032, now + 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 1.9);
+            step++;
+          };
+
+          STATE.audioOn = true;
+          triggerNote();
+          ambientLoop = setInterval(triggerNote, 760);
+          syncAudioIcon();
+        } catch (e) {}
+      }
+
+      function stopAmbientPiano() {
+        STATE.audioOn = false;
+        if (ambientLoop) {
+          clearInterval(ambientLoop);
+          ambientLoop = null;
+        }
+        syncAudioIcon();
+      }
+
+      function playChimeCelebration() {
+        try {
+          initAudioContext();
+          const notes = [523.25, 659.25, 783.99, 987.77, 1318.51];
+          notes.forEach((f, i) => {
+            const t = audioCtx.currentTime + i * 0.12;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.075, t + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 1.75);
+          });
+        } catch (e) {}
+      }
+
+      function syncAudioIcon() {
+        document.getElementById('waveform-on').classList.toggle('hidden', !STATE.audioOn);
+        document.getElementById('waveform-off').classList.toggle('hidden', STATE.audioOn);
+      }
+
+      // ==========================================
+      // 3. BESPOKE ARTWORK PLATES & ARCHITECTURAL TEXTURES
+      // ==========================================
+      function createPolishedHerringboneTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#C9A782';
+        ctx.fillRect(0, 0, 512, 512);
+
+        const tones = ['#D2B28E', '#C39F78', '#D9BC9A', '#BA956E'];
+        const step = 64;
+        for (let y = -128; y < 640; y += step) {
+          for (let x = -128; x < 640; x += step) {
+            const idx = Math.abs(((x / step) + (y / step)) | 0) % tones.length;
+            ctx.fillStyle = tones[idx];
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(((x / step) % 2 === 0 ? 1 : -1) * (Math.PI / 4));
+            ctx.fillRect(-46, -16, 92, 32);
+            ctx.strokeStyle = 'rgba(110, 78, 46, 0.18)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(-46, -16, 92, 32);
+            ctx.restore();
+          }
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 11);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createBespokeEditorialArtwork(index, plate) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 800;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#FAF7F0';
+        ctx.fillRect(0, 0, 640, 800);
+
+        const mx = 58, my = 58, mw = 524, mh = 610;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(mx, my, mw, mh);
+        ctx.clip();
+
+        if (index === 0) {
+          // 1. Starry Rooftop Night (2024)
+          const g = ctx.createLinearGradient(0, my, 0, my + mh);
+          g.addColorStop(0, '#1B2436');
+          g.addColorStop(1, '#3B4861');
+          ctx.fillStyle = g;
+          ctx.fillRect(mx, my, mw, mh);
+          ctx.fillStyle = '#F7E7C4';
+          ctx.beginPath();
+          ctx.arc(440, 175, 34, 0, Math.PI * 2);
+          ctx.fill();
+          for (let s = 0; s < 35; s++) {
+            ctx.fillStyle = 'rgba(255,250,235,0.75)';
+            ctx.beginPath();
+            ctx.arc(mx + ((s * 97) % mw), my + ((s * 61) % 360), (s % 3) + 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#141923';
+          ctx.fillRect(mx, my + 430, mw, 180);
+          ctx.fillRect(mx + 60, my + 370, 140, 80);
+        } else if (index === 1) {
+          // 2. First Coffee Date (2024)
+          ctx.fillStyle = '#F4ECE1';
+          ctx.fillRect(mx, my, mw, mh);
+          ctx.strokeStyle = '#6E5641';
+          ctx.lineWidth = 3;
+          [245, 395].forEach((cx) => {
+            ctx.beginPath();
+            ctx.ellipse(cx, 440, 46, 13, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, 385, 34, 0, Math.PI);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx, 330);
+            ctx.bezierCurveTo(cx - 12, 305, cx + 12, 285, cx, 260);
+            ctx.strokeStyle = '#B08D57';
+            ctx.stroke();
+            ctx.strokeStyle = '#6E5641';
+          });
+        } else if (index === 2) {
+          // 3. Golden Sunset Horizon (2025)
+          const g = ctx.createLinearGradient(0, my, 0, my + mh);
+          g.addColorStop(0, '#F7D9C4');
+          g.addColorStop(0.55, '#E8A598');
+          g.addColorStop(1, '#8C6D62');
+          ctx.fillStyle = g;
+          ctx.fillRect(mx, my, mw, mh);
+          ctx.fillStyle = '#FFF6E8';
+          ctx.beginPath();
+          ctx.arc(320, 390, 68, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#6D534A';
+          ctx.fillRect(mx, 420, mw, 250);
+        } else if (index === 3) {
+          // 4. Handwritten Love Note (2025)
+          ctx.fillStyle = '#F7F2E9';
+          ctx.fillRect(mx, my, mw, mh);
+          ctx.strokeStyle = 'rgba(176,141,87,0.35)';
+          ctx.lineWidth = 1.5;
+          for (let ly = 180; ly <= 520; ly += 42) {
+            ctx.beginPath();
+            ctx.moveTo(130, ly);
+            ctx.lineTo(510, ly);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#C86D75';
+          ctx.font = 'italic 38px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Always yours,', 320, 320);
+          ctx.fillText('Rion', 320, 375);
+        } else if (index === 4) {
+          // 5. Rainy Walk Together (2026)
+          const g = ctx.createLinearGradient(0, my, 0, my + mh);
+          g.addColorStop(0, '#D8E1E8');
+          g.addColorStop(1, '#A9B7C2');
+          ctx.fillStyle = g;
+          ctx.fillRect(mx, my, mw, mh);
+          ctx.fillStyle = '#1B1917';
+          ctx.beginPath();
+          ctx.arc(320, 350, 115, Math.PI, 0);
+          ctx.fill();
+          ctx.strokeStyle = '#B08D57';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(320, 350);
+          ctx.lineTo(320, 495);
+          ctx.arc(306, 495, 14, 0, Math.PI);
+          ctx.stroke();
+        } else {
+          // 6. Our Forever Promise (2026)
+          ctx.fillStyle = '#231F1D';
+          ctx.fillRect(mx, my, mw, mh);
+          ctx.strokeStyle = '#B08D57';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(295, 365, 58, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(345, 365, 58, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(176, 141, 87, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(mx, my, mw, mh);
+
+        ctx.fillStyle = '#8A8075';
+        ctx.font = '600 16px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${plate.plateNum} · ${plate.year}`, 320, 715);
+
+        ctx.fillStyle = '#1B1917';
+        ctx.font = 'italic 28px Georgia, serif';
+        ctx.fillText(plate.title, 320, 752);
+
+        return canvas;
+      }
+
+      function createWallPlaqueTexture(plateNum, title, year) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 160;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#FBF9F5';
+        ctx.fillRect(0, 0, 512, 160);
+
+        ctx.strokeStyle = 'rgba(176, 141, 87, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, 504, 152);
+
+        ctx.fillStyle = '#B08D57';
+        ctx.font = '600 20px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${plateNum} · ${year}`, 256, 56);
+
+        ctx.fillStyle = '#1B1917';
+        ctx.font = 'italic 32px Georgia, serif';
+        ctx.fillText(title, 256, 112);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createRefinedNameMarker(label) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 72;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = 'rgba(251, 249, 245, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(40, 12, 176, 48, 24);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(176, 141, 87, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#1B1917';
+        ctx.font = '600 23px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, 128, 44);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        sprite.scale.set(0.96, 0.27, 1);
+        return sprite;
+      }
+
+      // Grand Rotunda Archway Display Texture
+      const rotundaCanvas = document.createElement('canvas');
+      rotundaCanvas.width = 1024;
+      rotundaCanvas.height = 768;
+      const rotundaCtx = rotundaCanvas.getContext('2d');
+      const rotundaTexture = new THREE.CanvasTexture(rotundaCanvas);
+      rotundaTexture.encoding = THREE.sRGBEncoding;
+
+      function updateRotundaWallTexture(accepted) {
+        const ctx = rotundaCtx;
+        const w = 1024, h = 768;
+
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#FBF9F5');
+        g.addColorStop(1, '#F2EAE0');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = '#B08D57';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(28, 28, w - 56, h - 56);
+
+        ctx.fillStyle = '#B08D57';
+        ctx.font = '600 24px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('THE ROTUNDA ARCHIVE · EST. 2026', 512, 195);
+
+        ctx.fillStyle = '#1B1917';
+        ctx.font = 'italic 76px Georgia, serif';
+        ctx.fillText('Rion  ♥  Tasmim', 512, 345);
+
+        ctx.strokeStyle = 'rgba(176, 141, 87, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(392, 405);
+        ctx.lineTo(632, 405);
+        ctx.stroke();
+
+        ctx.fillStyle = accepted ? '#C86D75' : '#574F46';
+        ctx.font = accepted ? 'italic 44px Georgia, serif' : '400 32px Georgia, serif';
+        ctx.fillText(
+          accepted ? 'Haha, moja korchilam! 😂❤️' : 'Every memory leads to this moment.',
+          512,
+          485
+        );
+
+        rotundaTexture.needsUpdate = true;
+      }
+
+      // ==========================================
+      // 4. THREE.JS ARCHITECTURAL GALLERY SCENE
+      // ==========================================
+      const webglContainer = document.getElementById('webgl-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xF6F2EA);
+      scene.fog = new THREE.Fog(0xF6F2EA, 18, 36);
+
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 60);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      webglContainer.appendChild(renderer.domElement);
+
+      // Gallery Lighting
+      const hemiLight = new THREE.HemisphereLight(0xFFFDF8, 0xD8C9B4, 0.92);
+      hemiLight.position.set(0, 10, 0);
+      scene.add(hemiLight);
+
+      const ambientLight = new THREE.AmbientLight(0xFFF8EE, 0.40);
+      scene.add(ambientLight);
+
+      const sunLight = new THREE.DirectionalLight(0xFFF3DC, 0.78);
+      sunLight.position.set(3.5, 13, 5);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 34;
+      const shadowBound = 15;
+      sunLight.shadow.camera.left = -shadowBound;
+      sunLight.shadow.camera.right = shadowBound;
+      sunLight.shadow.camera.top = shadowBound;
+      sunLight.shadow.camera.bottom = -shadowBound;
+      scene.add(sunLight);
+
+      // Polished Herringbone Oak Floor
+      const oakFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(15.2, 28),
+        new THREE.MeshStandardMaterial({
+          map: createPolishedHerringboneTexture(),
+          roughness: 0.36,
+          metalness: 0.08
+        })
+      );
+      oakFloor.rotation.x = -Math.PI / 2;
+      oakFloor.receiveShadow = true;
+      scene.add(oakFloor);
+
+      // Burgundy Velvet Runner Carpet edged in Brushed Brass
+      const runnerTrim = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.38, 22.2),
+        new THREE.MeshStandardMaterial({ color: 0xB08D57, roughness: 0.32, metalness: 0.65 })
+      );
+      runnerTrim.rotation.x = -Math.PI / 2;
+      runnerTrim.position.set(0, 0.004, -0.5);
+      scene.add(runnerTrim);
+
+      const velvetRunner = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.22, 22.0),
+        new THREE.MeshStandardMaterial({ color: 0x6B242E, roughness: 0.88 })
+      );
+      velvetRunner.rotation.x = -Math.PI / 2;
+      velvetRunner.position.set(0, 0.006, -0.5);
+      velvetRunner.receiveShadow = true;
+      scene.add(velvetRunner);
+
+      // Warm Limestone/Plaster Walls + Travertine Marble Baseboards + Wainscoting Molding
+      const plasterMat = new THREE.MeshStandardMaterial({ color: 0xF7F3EB, roughness: 0.84 });
+      const travertineMat = new THREE.MeshStandardMaterial({ color: 0xE7DEC8, roughness: 0.55 });
+      const moldingMat = new THREE.MeshStandardMaterial({ color: 0xEDE5D6, roughness: 0.72 });
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.6, 28), plasterMat);
+      leftWall.position.set(-7.55, 3.3, 0);
+      leftWall.receiveShadow = true;
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.6, 28), plasterMat);
+      rightWall.position.set(7.55, 3.3, 0);
+      rightWall.receiveShadow = true;
+      scene.add(rightWall);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(15.6, 6.6, 0.5), plasterMat);
+      backWall.position.set(0, 3.3, 13.8);
+      scene.add(backWall);
+
+      const farWall = new THREE.Mesh(new THREE.BoxGeometry(15.6, 6.6, 0.5), plasterMat);
+      farWall.position.set(0, 3.3, -13.8);
+      farWall.receiveShadow = true;
+      scene.add(farWall);
+
+      [-7.26, 7.26].forEach((wx) => {
+        const baseboard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 27.6), travertineMat);
+        baseboard.position.set(wx, 0.14, 0);
+        scene.add(baseboard);
+
+        const wainscotRail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 27.6), moldingMat);
+        wainscotRail.position.set(wx, 1.05, 0);
+        scene.add(wainscotRail);
+      });
+
+      // Recessed Skylight Ceiling & Soft Volumetric Sunbeams
+      const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(15.6, 28),
+        new THREE.MeshStandardMaterial({ color: 0xEFE9DE, roughness: 0.82 })
+      );
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.y = 6.6;
+      scene.add(ceiling);
+
+      const sunbeamMat = new THREE.MeshBasicMaterial({
+        color: 0xFFF4DC,
+        transparent: true,
+        opacity: 0.075,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      [5.2, 0.2, -5.0, -10.2].forEach((sz) => {
+        const skylight = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.8, 1.9),
+          new THREE.MeshBasicMaterial({ color: 0xFFFDF8 })
+        );
+        skylight.rotation.x = Math.PI / 2;
+        skylight.position.set(0, 6.58, sz);
+        scene.add(skylight);
+
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 6.6), sunbeamMat);
+        beam.position.set(0, 3.3, sz);
+        beam.rotation.y = 0.22;
+        scene.add(beam);
+      });
+
+      // Sculptural Marble Pedestals with Potted Olive Plants
+      function buildArchitecturalPlanters() {
+        const oliveMat = new THREE.MeshStandardMaterial({ color: 0x5B6E52, roughness: 0.75 });
+        const potMat = new THREE.MeshStandardMaterial({ color: 0xD8CEC0, roughness: 0.6 });
+
+        const coords = [
+          [-5.6, 8.2], [5.6, 8.2],
+          [-5.6, -7.8], [5.6, -7.8]
+        ];
+        coords.forEach(([px, pz]) => {
+          const group = new THREE.Group();
+          group.position.set(px, 0, pz);
+
+          const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.92, 0.76), travertineMat);
+          plinth.position.y = 0.46;
+          plinth.castShadow = true;
+          plinth.receiveShadow = true;
+          group.add(plinth);
+
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.34, 18), potMat);
+          pot.position.y = 1.09;
+          pot.castShadow = true;
+          group.add(pot);
+
+          const stem = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.022, 0.03, 0.55, 8),
+            new THREE.MeshStandardMaterial({ color: 0x5A4636, roughness: 0.9 })
+          );
+          stem.position.y = 1.48;
+          group.add(stem);
+
+          [
+            [0, 1.82, 0, 0.28],
+            [-0.14, 1.72, 0.1, 0.21],
+            [0.15, 1.74, -0.08, 0.22]
+          ].forEach(([lx, ly, lz, lr]) => {
+            const leafCluster = new THREE.Mesh(new THREE.DodecahedronGeometry(lr, 1), oliveMat);
+            leafCluster.position.set(lx, ly, lz);
+            leafCluster.castShadow = true;
+            group.add(leafCluster);
+          });
+
+          scene.add(group);
+        });
+      }
+      buildArchitecturalPlanters();
+
+      const interactiveMeshes = [];
+
+      // 6 Ornate Beveled Champagne-Brass Wall Frames + Spotlights + Plaques
+      function buildMuseumFrames() {
+        const brassMat = new THREE.MeshStandardMaterial({
+          color: 0xB89558,
+          metalness: 0.72,
+          roughness: 0.26
+        });
+        const innerLipMat = new THREE.MeshStandardMaterial({
+          color: 0x8F6F38,
+          metalness: 0.65,
+          roughness: 0.35
+        });
+
+        GALLERY_PLATES.forEach((plate, idx) => {
+          const group = new THREE.Group();
+          group.position.copy(plate.pos);
+          group.rotation.y = plate.rotY;
+
+          const w = 1.62;
+          const h = 2.02;
+
+          const outerBox = new THREE.Mesh(new THREE.BoxGeometry(w + 0.22, h + 0.22, 0.09), brassMat);
+          outerBox.castShadow = true;
+          group.add(outerBox);
+
+          const innerLip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.105), innerLipMat);
+          group.add(innerLip);
+
+          const artCanvas = createBespokeEditorialArtwork(idx, plate);
+          plate.dataUrl = artCanvas.toDataURL('image/png');
+          const artTex = new THREE.CanvasTexture(artCanvas);
+          artTex.encoding = THREE.sRGBEncoding;
+
+          const artPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(w, h),
+            new THREE.MeshStandardMaterial({ map: artTex, roughness: 0.35 })
+          );
+          artPlane.position.z = 0.056;
+          artPlane.userData = { type: 'plate', index: idx };
+          group.add(artPlane);
+
+          // Overhead Gallery Track Brass Picture Light
+          const lightArm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.32), brassMat);
+          lightArm.position.set(0, h / 2 + 0.22, 0.14);
+          group.add(lightArm);
+
+          const lightHood = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.62, 12), brassMat);
+          lightHood.rotation.z = Math.PI / 2;
+          lightHood.position.set(0, h / 2 + 0.22, 0.28);
+          group.add(lightHood);
+
+          // Architectural Wall Plaque below frame
+          const plaquePlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.12, 0.35),
+            new THREE.MeshStandardMaterial({
+              map: createWallPlaqueTexture(plate.plateNum, plate.title, plate.year),
+              roughness: 0.45
+            })
+          );
+          plaquePlane.position.set(0, -h / 2 - 0.36, 0.02);
+          plaquePlane.userData = { type: 'plate', index: idx };
+          group.add(plaquePlane);
+
+          plate.mesh = artPlane;
+          plate.plaqueMesh = plaquePlane;
+          interactiveMeshes.push(artPlane, plaquePlane);
+          scene.add(group);
+        });
+      }
+      buildMuseumFrames();
+
+      // Grand Arched Gold-Trimmed Proposal Rotunda (z = -13.2)
+      updateRotundaWallTexture(false);
+      const rotundaDais = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.4, 3.6, 0.18, 40),
+        travertineMat
+      );
+      rotundaDais.position.set(0, 0.09, -10.8);
+      rotundaDais.receiveShadow = true;
+      scene.add(rotundaDais);
+
+      const archMoulding = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 4.15, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0xB89558, metalness: 0.68, roughness: 0.28 })
+      );
+      archMoulding.position.set(0, 2.65, -13.42);
+      scene.add(archMoulding);
+
+      const rotundaDisplay = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.2, 3.86),
+        new THREE.MeshBasicMaterial({ map: rotundaTexture })
+      );
+      rotundaDisplay.position.set(0, 2.65, -13.31);
+      rotundaDisplay.userData = { type: 'rotunda' };
+      scene.add(rotundaDisplay);
+      interactiveMeshes.push(rotundaDisplay);
+
+      // ==========================================
+      // 5. BESPOKE 3D CHARACTERS (TASMIM & RION FROM REFERENCE IMAGES)
+      // ==========================================
+
+      /**
+       * TASMIM (Modeled accurately from image_77f735.png):
+       * - Graceful female proportions, fair/warm complexion
+       * - Long straight dark-brown/black hair with neat center part falling past shoulders
+       * - Cropped dark charcoal/black leather biker jacket with wide lapels, metallic zipper accents & hanging belt buckle
+       * - Crisp white knit sweater top underneath
+       * - Relaxed-fit light-to-medium vintage blue denim jeans with cuffed ankles
+       * - Black heeled ankle boots
+       */
+      function createTasmimFigurine() {
+        const root = new THREE.Group();
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xF0C7B1, roughness: 0.54 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x241B18, roughness: 0.48, metalness: 0.08 });
+        const leatherMat = new THREE.MeshStandardMaterial({ color: 0x262629, roughness: 0.34, metalness: 0.26 });
+        const zipperMat = new THREE.MeshStandardMaterial({ color: 0xD4D4D8, roughness: 0.22, metalness: 0.88 });
+        const sweaterMat = new THREE.MeshStandardMaterial({ color: 0xF7F6F3, roughness: 0.78 });
+        const denimMat = new THREE.MeshStandardMaterial({ color: 0x5B7B9C, roughness: 0.76 });
+        const denimCuffMat = new THREE.MeshStandardMaterial({ color: 0x45607D, roughness: 0.82 });
+        const bootMat = new THREE.MeshStandardMaterial({ color: 0x18181B, roughness: 0.32, metalness: 0.18 });
+
+        // --- Left Leg: Relaxed-fit light-medium blue denim jeans + cuffed ankle + black heeled ankle boot ---
+        const leftLegPivot = new THREE.Group();
+        leftLegPivot.position.set(-0.125, 0.84, 0);
+
+        const leftDenim = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.104, 0.68, 18), denimMat);
+        leftDenim.position.y = -0.34;
+        leftDenim.castShadow = true;
+        leftLegPivot.add(leftDenim);
+
+        const leftCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.055, 18), denimCuffMat);
+        leftCuff.position.y = -0.68;
+        leftLegPivot.add(leftCuff);
+
+        const leftAnkle = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.052, 0.08, 14), skinMat);
+        leftAnkle.position.y = -0.73;
+        leftLegPivot.add(leftAnkle);
+
+        // Black heeled ankle boot
+        const leftBootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.11, 16), bootMat);
+        leftBootShaft.position.set(0, -0.79, 0.01);
+        leftLegPivot.add(leftBootShaft);
+
+        const leftBootFoot = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.055, 0.24), bootMat);
+        leftBootFoot.position.set(0, -0.84, 0.045);
+        leftLegPivot.add(leftBootFoot);
+
+        const leftHeel = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.065, 0.045), bootMat);
+        leftHeel.position.set(0, -0.84, -0.055);
+        leftLegPivot.add(leftHeel);
+
+        root.add(leftLegPivot);
+
+        // --- Right Leg: Relaxed-fit blue denim + cuffed ankle + black heeled ankle boot ---
+        const rightLegPivot = new THREE.Group();
+        rightLegPivot.position.set(0.125, 0.84, 0);
+
+        const rightDenim = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.104, 0.68, 18), denimMat);
+        rightDenim.position.y = -0.34;
+        rightDenim.castShadow = true;
+        rightLegPivot.add(rightDenim);
+
+        const rightCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.055, 18), denimCuffMat);
+        rightCuff.position.y = -0.68;
+        rightLegPivot.add(rightCuff);
+
+        const rightAnkle = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.052, 0.08, 14), skinMat);
+        rightAnkle.position.y = -0.73;
+        rightLegPivot.add(rightAnkle);
+
+        const rightBootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.11, 16), bootMat);
+        rightBootShaft.position.set(0, -0.79, 0.01);
+        rightLegPivot.add(rightBootShaft);
+
+        const rightBootFoot = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.055, 0.24), bootMat);
+        rightBootFoot.position.set(0, -0.84, 0.045);
+        rightLegPivot.add(rightBootFoot);
+
+        const rightHeel = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.065, 0.045), bootMat);
+        rightHeel.position.set(0, -0.84, -0.055);
+        rightLegPivot.add(rightHeel);
+
+        root.add(rightLegPivot);
+
+        // --- Hip / Denim Waistband ---
+        const denimHip = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.225, 0.22, 20), denimMat);
+        denimHip.position.y = 0.88;
+        denimHip.castShadow = true;
+        root.add(denimHip);
+
+        // --- Crisp White Knit Sweater Top ---
+        const whiteSweater = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.21, 0.56, 20), sweaterMat);
+        whiteSweater.position.y = 1.18;
+        whiteSweater.castShadow = true;
+        root.add(whiteSweater);
+
+        // Mock-neck knit collar
+        const sweaterNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.095, 0.09, 16), sweaterMat);
+        sweaterNeck.position.y = 1.48;
+        root.add(sweaterNeck);
+
+        // --- Cropped Dark Charcoal/Black Leather Biker Jacket (worn open over white sweater) ---
+        const jacketBack = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.205, 0.20, 0.42, 20, 1, false, Math.PI * 0.55, Math.PI * 1.9),
+          leatherMat
+        );
+        jacketBack.position.y = 1.25;
+        jacketBack.castShadow = true;
+        root.add(jacketBack);
+
+        // Left & Right Open Biker Jacket Panels + Wide Notched Lapels + Metallic Zippers
+        [-1, 1].forEach((side) => {
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.40, 0.09), leatherMat);
+          panel.position.set(side * 0.145, 1.24, 0.145);
+          panel.rotation.y = side * -0.26;
+          panel.castShadow = true;
+          root.add(panel);
+
+          // Wide Biker Lapel
+          const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.18, 0.025), leatherMat);
+          lapel.position.set(side * 0.135, 1.35, 0.185);
+          lapel.rotation.set(0.12, side * -0.22, side * -0.28);
+          root.add(lapel);
+
+          // Metallic Silver Zipper Trim
+          const zipTrim = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.36, 0.015), zipperMat);
+          zipTrim.position.set(side * 0.115, 1.24, 0.192);
+          zipTrim.rotation.y = side * -0.26;
+          root.add(zipTrim);
+        });
+
+        // Hanging Jacket Belt & Silver Buckle on Left Hip (matching image_77f735.png)
+        const hangingBelt = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.18, 0.016), leatherMat);
+        hangingBelt.position.set(0.185, 0.99, 0.135);
+        hangingBelt.rotation.z = -0.06;
+        root.add(hangingBelt);
+
+        const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.032, 0.022), zipperMat);
+        beltBuckle.position.set(0.192, 0.90, 0.135);
+        root.add(beltBuckle);
+
+        // --- Arms in Cropped Leather Sleeves + Hands ---
+        const leftArmPivot = new THREE.Group();
+        leftArmPivot.position.set(-0.24, 1.41, 0);
+        const leftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.056, 0.48, 14), leatherMat);
+        leftSleeve.position.y = -0.23;
+        leftSleeve.castShadow = true;
+        leftArmPivot.add(leftSleeve);
+        const leftZip = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.12, 0.014), zipperMat);
+        leftZip.position.set(-0.056, -0.40, 0);
+        leftArmPivot.add(leftZip);
+        const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), skinMat);
+        leftHand.position.y = -0.49;
+        leftArmPivot.add(leftHand);
+        root.add(leftArmPivot);
+
+        const rightArmPivot = new THREE.Group();
+        rightArmPivot.position.set(0.24, 1.41, 0);
+        const rightSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.056, 0.48, 14), leatherMat);
+        rightSleeve.position.y = -0.23;
+        rightSleeve.castShadow = true;
+        rightArmPivot.add(rightSleeve);
+        const rightZip = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.12, 0.014), zipperMat);
+        rightZip.position.set(0.056, -0.40, 0);
+        rightArmPivot.add(rightZip);
+        const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), skinMat);
+        rightHand.position.y = -0.49;
+        rightArmPivot.add(rightHand);
+        root.add(rightArmPivot);
+
+        // --- Head + Long Straight Dark-Brown/Black Hair with Center Part ---
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.67, 0);
+
+        const face = new THREE.Mesh(new THREE.SphereGeometry(0.175, 24, 24), skinMat);
+        face.scale.set(0.95, 1.05, 0.96);
+        face.castShadow = true;
+        headGroup.add(face);
+
+        // Hair Crown + Center Parting
+        const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.188, 24, 24), hairMat);
+        hairTop.position.set(0, 0.03, -0.022);
+        hairTop.scale.set(1.02, 1.02, 1.04);
+        headGroup.add(hairTop);
+
+        // Subtle Center Part Line
+        const centerPart = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.05, 0.14), skinMat);
+        centerPart.position.set(0, 0.195, 0.04);
+        headGroup.add(centerPart);
+
+        // Long Straight Hair Curtains Falling Past Shoulders (Left, Right & Back)
+        const leftHairCurtain = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.56, 0.17), hairMat);
+        leftHairCurtain.position.set(-0.165, -0.17, -0.01);
+        leftHairCurtain.rotation.z = 0.06;
+        leftHairCurtain.castShadow = true;
+        headGroup.add(leftHairCurtain);
+
+        const rightHairCurtain = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.56, 0.17), hairMat);
+        rightHairCurtain.position.set(0.165, -0.17, -0.01);
+        rightHairCurtain.rotation.z = -0.06;
+        rightHairCurtain.castShadow = true;
+        headGroup.add(rightHairCurtain);
+
+        const backHairSheet = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.60, 0.09), hairMat);
+        backHairSheet.position.set(0, -0.19, -0.135);
+        backHairSheet.castShadow = true;
+        headGroup.add(backHairSheet);
+
+        // Facial Features (Soft Brows, Expressive Eyes, Rose Lips)
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1B1917 });
+        const browMat = new THREE.MeshBasicMaterial({ color: 0x2A1E1A });
+        const lipMat = new THREE.MeshBasicMaterial({ color: 0xC87A7E });
+
+        [-0.06, 0.06].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 12), eyeMat);
+          eye.position.set(ex, 0.015, 0.162);
+          headGroup.add(eye);
+
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.008, 0.008), browMat);
+          brow.position.set(ex, 0.045, 0.162);
+          headGroup.add(brow);
+        });
+
+        const lips = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.012, 0.012), lipMat);
+        lips.position.set(0, -0.058, 0.165);
+        headGroup.add(lips);
+
+        const marker = createRefinedNameMarker('• Tasmim');
+        marker.position.set(0, 0.40, 0);
+        headGroup.add(marker);
+
+        root.add(headGroup);
+
+        return { root, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot, headGroup };
+      }
+
+      /**
+       * RION (Modeled accurately from image_77f719.jpg):
+       * - Athletic male proportions, warm tan skin tone, sculpted jawline, styled spiky jet-black hair
+       * - Dark charcoal-grey draped infinity scarf wrapped around the neck
+       * - Olive-drab green button-up utility overshirt (rolled-up sleeves, chest pockets, distressed hem) over rust-brown crew-neck tee
+       * - Backpack shoulder straps over shoulders
+       * - Black fingerless tactical gloves on both hands + dark watch/wristbands on left wrist
+       * - Dark charcoal-grey cargo pants with side cargo pockets & thigh strap on right leg
+       * - Black lace-up combat boots
+       */
+      function createRionFigurine() {
+        const root = new THREE.Group();
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xCFA082, roughness: 0.56 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.78 });
+        const scarfMat = new THREE.MeshStandardMaterial({ color: 0x3D4043, roughness: 0.88 });
+        const oliveMat = new THREE.MeshStandardMaterial({ color: 0x464C37, roughness: 0.78 });
+        const rustTeeMat = new THREE.MeshStandardMaterial({ color: 0x7A4934, roughness: 0.82 });
+        const cargoMat = new THREE.MeshStandardMaterial({ color: 0x38383A, roughness: 0.80 });
+        const strapMat = new THREE.MeshStandardMaterial({ color: 0x262628, roughness: 0.65 });
+        const bootMat = new THREE.MeshStandardMaterial({ color: 0x1A1A1C, roughness: 0.45 });
+        const gloveMat = new THREE.MeshStandardMaterial({ color: 0x1D1D20, roughness: 0.52 });
+        const buckleMat = new THREE.MeshStandardMaterial({ color: 0x78787D, metalness: 0.75, roughness: 0.3 });
+
+        // --- Left Leg: Charcoal Cargo Pants + Side Cargo Pocket + Black Combat Boot ---
+        const leftLegPivot = new THREE.Group();
+        leftLegPivot.position.set(-0.145, 0.88, 0);
+
+        const leftCargo = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.104, 0.66, 18), cargoMat);
+        leftCargo.position.y = -0.33;
+        leftCargo.castShadow = true;
+        leftLegPivot.add(leftCargo);
+
+        // Side Cargo Pocket (Left outer thigh)
+        const leftPocket = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.17, 0.13), cargoMat);
+        leftPocket.position.set(-0.118, -0.30, 0);
+        leftLegPivot.add(leftPocket);
+
+        // Black Lace-Up Combat Boot
+        const leftBootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.082, 0.20, 16), bootMat);
+        leftBootShaft.position.set(0, -0.74, 0.01);
+        leftBootShaft.castShadow = true;
+        leftLegPivot.add(leftBootShaft);
+
+        const leftBootSole = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.075, 0.29), bootMat);
+        leftBootSole.position.set(0, -0.84, 0.05);
+        leftLegPivot.add(leftBootSole);
+
+        root.add(leftLegPivot);
+
+        // --- Right Leg: Charcoal Cargo Pants + Side Cargo Pocket + Thigh Strap + Combat Boot ---
+        const rightLegPivot = new THREE.Group();
+        rightLegPivot.position.set(0.145, 0.88, 0);
+
+        const rightCargo = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.104, 0.66, 18), cargoMat);
+        rightCargo.position.y = -0.33;
+        rightCargo.castShadow = true;
+        rightLegPivot.add(rightCargo);
+
+        // Side Cargo Pocket (Right outer thigh)
+        const rightPocket = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.17, 0.13), cargoMat);
+        rightPocket.position.set(0.118, -0.30, 0);
+        rightLegPivot.add(rightPocket);
+
+        // Tactical Thigh Strap on Right Leg (matching image_77f719.jpg)
+        const thighStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.126, 0.126, 0.036, 18), strapMat);
+        thighStrap.position.y = -0.22;
+        rightLegPivot.add(thighStrap);
+
+        const thighBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.042, 0.025), buckleMat);
+        thighBuckle.position.set(0.06, -0.22, 0.118);
+        rightLegPivot.add(thighBuckle);
+
+        const rightBootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.082, 0.20, 16), bootMat);
+        rightBootShaft.position.set(0, -0.74, 0.01);
+        rightBootShaft.castShadow = true;
+        rightLegPivot.add(rightBootShaft);
+
+        const rightBootSole = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.075, 0.29), bootMat);
+        rightBootSole.position.set(0, -0.84, 0.05);
+        rightLegPivot.add(rightBootSole);
+
+        root.add(rightLegPivot);
+
+        // --- Upper Body Group (for standing & kneeling animations) ---
+        const upperBody = new THREE.Group();
+        upperBody.position.y = 0.88;
+
+        // Waist Belt + Buckle
+        const waistBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.055, 20), strapMat);
+        waistBelt.position.y = 0.03;
+        upperBody.add(waistBelt);
+
+        const waistBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.052, 0.028), buckleMat);
+        waistBuckle.position.set(0, 0.03, 0.225);
+        upperBody.add(waistBuckle);
+
+        // Warm Rust-Brown Crew-Neck T-Shirt Core
+        const rustTee = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.215, 0.72, 20), rustTeeMat);
+        rustTee.position.y = 0.38;
+        rustTee.castShadow = true;
+        upperBody.add(rustTee);
+
+        // Olive-Drab Green Open Utility Overshirt (Back + Left/Right Front Panels + Chest Pockets)
+        const overshirtBack = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.262, 0.238, 0.74, 20, 1, false, Math.PI * 0.56, Math.PI * 1.88),
+          oliveMat
+        );
+        overshirtBack.position.y = 0.37;
+        overshirtBack.castShadow = true;
+        upperBody.add(overshirtBack);
+
+        [-1, 1].forEach((side) => {
+          // Open overshirt front panel
+          const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.73, 0.065), oliveMat);
+          frontPanel.position.set(side * 0.145, 0.365, 0.205);
+          frontPanel.rotation.y = side * -0.18;
+          frontPanel.castShadow = true;
+          upperBody.add(frontPanel);
+
+          // Buttoned Utility Chest Pocket + Flap
+          const chestPocket = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.125, 0.025), oliveMat);
+          chestPocket.position.set(side * 0.145, 0.50, 0.236);
+          chestPocket.rotation.y = side * -0.18;
+          upperBody.add(chestPocket);
+
+          const pocketFlap = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.036, 0.03), oliveMat);
+          pocketFlap.position.set(side * 0.145, 0.555, 0.238);
+          pocketFlap.rotation.y = side * -0.18;
+          upperBody.add(pocketFlap);
+
+          // Backpack Shoulder Strap over Shoulder
+          const backpackStrap = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.44, 0.026), strapMat);
+          backpackStrap.position.set(side * 0.195, 0.56, 0.175);
+          backpackStrap.rotation.set(-0.18, 0, side * -0.08);
+          upperBody.add(backpackStrap);
+
+          const strapBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.028, 0.032), buckleMat);
+          strapBuckle.position.set(side * 0.198, 0.63, 0.195);
+          upperBody.add(strapBuckle);
+        });
+
+        // Draped Charcoal-Grey Infinity Scarf wrapped around neck
+        const scarfRingLower = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.062, 14, 28), scarfMat);
+        scarfRingLower.rotation.x = Math.PI / 2.25;
+        scarfRingLower.position.set(0, 0.72, 0.03);
+        scarfRingLower.castShadow = true;
+        upperBody.add(scarfRingLower);
+
+        const scarfRingUpper = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.052, 14, 28), scarfMat);
+        scarfRingUpper.rotation.x = Math.PI / 2.1;
+        scarfRingUpper.position.set(0, 0.77, 0.015);
+        upperBody.add(scarfRingUpper);
+
+        // --- Left Arm: Rolled-up Olive Sleeve + Forearm + Watch/Wristbands + Fingerless Glove ---
+        const leftArmPivot = new THREE.Group();
+        leftArmPivot.position.set(-0.31, 0.67, 0);
+
+        const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.076, 0.30, 14), oliveMat);
+        leftUpperSleeve.position.y = -0.14;
+        leftUpperSleeve.castShadow = true;
+        leftArmPivot.add(leftUpperSleeve);
+
+        const leftSleeveRoll = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.018, 10, 20), oliveMat);
+        leftSleeveRoll.rotation.x = Math.PI / 2;
+        leftSleeveRoll.position.y = -0.29;
+        leftArmPivot.add(leftSleeveRoll);
+
+        const leftForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.25, 14), skinMat);
+        leftForearm.position.y = -0.41;
+        leftForearm.castShadow = true;
+        leftArmPivot.add(leftForearm);
+
+        // Dark Tactical Watch + Wristbands on Left Wrist (matching image_77f719.jpg)
+        const wristBand = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.032, 14), strapMat);
+        wristBand.position.y = -0.48;
+        leftArmPivot.add(wristBand);
+
+        const watchFace = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.018, 14), buckleMat);
+        watchFace.rotation.z = Math.PI / 2;
+        watchFace.position.set(-0.058, -0.50, 0.01);
+        leftArmPivot.add(watchFace);
+
+        // Black Fingerless Tactical Glove
+        const leftGlove = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.075, 0.075), gloveMat);
+        leftGlove.position.y = -0.55;
+        leftArmPivot.add(leftGlove);
+
+        const leftFingers = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.032, 0.065), skinMat);
+        leftFingers.position.y = -0.595;
+        leftArmPivot.add(leftFingers);
+
+        upperBody.add(leftArmPivot);
+
+        // --- Right Arm: Rolled-up Olive Sleeve + Forearm + Fingerless Glove + Ring Box ---
+        const rightArmPivot = new THREE.Group();
+        rightArmPivot.position.set(0.31, 0.67, 0);
+
+        const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.076, 0.30, 14), oliveMat);
+        rightUpperSleeve.position.y = -0.14;
+        rightUpperSleeve.castShadow = true;
+        rightArmPivot.add(rightUpperSleeve);
+
+        const rightSleeveRoll = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.018, 10, 20), oliveMat);
+        rightSleeveRoll.rotation.x = Math.PI / 2;
+        rightSleeveRoll.position.y = -0.29;
+        rightArmPivot.add(rightSleeveRoll);
+
+        const rightForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.25, 14), skinMat);
+        rightForearm.position.y = -0.41;
+        rightForearm.castShadow = true;
+        rightArmPivot.add(rightForearm);
+
+        const rightGlove = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.075, 0.075), gloveMat);
+        rightGlove.position.y = -0.55;
+        rightArmPivot.add(rightGlove);
+
+        const rightFingers = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.032, 0.065), skinMat);
+        rightFingers.position.y = -0.595;
+        rightArmPivot.add(rightFingers);
+
+        // Velvet Ring Box + Sparkling Diamond Solitaire (shown when kneeling)
+        const ringBox = new THREE.Group();
+        ringBox.position.set(0, -0.60, 0.14);
+        ringBox.visible = false;
+        const velvetCube = new THREE.Mesh(
+          new THREE.BoxGeometry(0.15, 0.11, 0.15),
+          new THREE.MeshStandardMaterial({ color: 0x6B242E, roughness: 0.35 })
+        );
+        ringBox.add(velvetCube);
+        const goldSetting = new THREE.Mesh(
+          new THREE.TorusGeometry(0.032, 0.006, 8, 20),
+          new THREE.MeshStandardMaterial({ color: 0xD4B483, metalness: 0.85, roughness: 0.2 })
+        );
+        goldSetting.position.y = 0.072;
+        ringBox.add(goldSetting);
+        const diamond = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.038, 0),
+          new THREE.MeshBasicMaterial({ color: 0xFFFFFF })
+        );
+        diamond.position.y = 0.105;
+        ringBox.add(diamond);
+        rightArmPivot.add(ringBox);
+
+        upperBody.add(rightArmPivot);
+
+        // --- Head + Sculpted Jawline + Styled Spiky Textured Jet-Black Hair ---
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 0.96, 0);
+
+        const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.195, 24, 24), skinMat);
+        headSphere.scale.set(0.96, 1.06, 0.98);
+        headSphere.castShadow = true;
+        headGroup.add(headSphere);
+
+        // Sculpted Jawline
+        const jawline = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.11, 0.20), skinMat);
+        jawline.position.set(0, -0.11, 0.035);
+        headGroup.add(jawline);
+
+        // Hair Base & Textured Spiky Top Tufts
+        const hairBase = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 24), hairMat);
+        hairBase.position.set(0, 0.045, -0.025);
+        hairBase.scale.set(1.01, 0.96, 1.03);
+        headGroup.add(hairBase);
+
+        const spikeOffsets = [
+          [0, 0.22, 0.04, 0.22],
+          [-0.07, 0.21, 0.02, 0.18],
+          [0.07, 0.21, 0.02, -0.18],
+          [0, 0.21, -0.05, 0.08],
+          [-0.09, 0.19, -0.04, 0.26],
+          [0.09, 0.19, -0.04, -0.26]
+        ];
+        spikeOffsets.forEach(([sx, sy, sz, rotZ]) => {
+          const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.12, 8), hairMat);
+          tuft.position.set(sx, sy, sz);
+          tuft.rotation.set(0.22, 0, rotZ);
+          headGroup.add(tuft);
+        });
+
+        // Dark Eyebrows & Eyes
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x161618 });
+        [-0.065, 0.065].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 12), eyeMat);
+          eye.position.set(ex, 0.015, 0.182);
+          headGroup.add(eye);
+
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.012), hairMat);
+          brow.position.set(ex, 0.046, 0.184);
+          headGroup.add(brow);
+        });
+
+        const marker = createRefinedNameMarker('• Rion');
+        marker.position.set(0, 0.44, 0);
+        headGroup.add(marker);
+
+        upperBody.add(headGroup);
+        root.add(upperBody);
+
+        return { root, upperBody, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot, ringBox, headGroup };
+      }
+
+      const tasmim = createTasmimFigurine();
+      tasmim.root.position.set(0, 0, 8.2);
+      tasmim.root.rotation.y = Math.PI;
+      scene.add(tasmim.root);
+
+      const rion = createRionFigurine();
+      rion.root.position.set(0.78, 0, -2.6);
+      rion.root.rotation.y = -0.22;
+      scene.add(rion.root);
+
+      // ==========================================
+      // 6. 3D FLOATING HEARTS & ROSE-GOLD SPARKLES
+      // ==========================================
+      const galleryHearts = [];
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(0, 0);
+      heartShape.bezierCurveTo(0, 0.11, -0.16, 0.11, -0.16, 0);
+      heartShape.bezierCurveTo(-0.16, -0.11, 0, -0.20, 0, -0.29);
+      heartShape.bezierCurveTo(0, -0.20, 0.16, -0.11, 0.16, 0);
+      heartShape.bezierCurveTo(0.16, 0.11, 0, 0.11, 0, 0);
+
+      const heartGeo = new THREE.ShapeGeometry(heartShape);
+      const celebrationPalette = [0xC86D75, 0xB08D57, 0xE2959C, 0xD8B480, 0x9E4750];
+
+      function spawnGalleryHearts() {
+        clearGalleryHearts();
+        for (let i = 0; i < 80; i++) {
+          const mat = new THREE.MeshBasicMaterial({
+            color: celebrationPalette[i % celebrationPalette.length],
+            side: THREE.DoubleSide
+          });
+          const mesh = new THREE.Mesh(heartGeo, mat);
+          mesh.position.set(
+            (Math.random() - 0.5) * 10,
+            1.4 + Math.random() * 5.2,
+            -12.6 + Math.random() * 9
+          );
+          mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+          const scale = 0.55 + Math.random() * 0.65;
+          mesh.scale.set(scale, scale, scale);
+          mesh.userData = {
+            vy: 0.013 + Math.random() * 0.018,
+            spin: (Math.random() - 0.5) * 0.045
+          };
+          scene.add(mesh);
+          galleryHearts.push(mesh);
+        }
+      }
+
+      function clearGalleryHearts() {
+        galleryHearts.forEach((h) => scene.remove(h));
+        galleryHearts.length = 0;
+      }
+
+      function spawn2DRoseGoldConfetti() {
+        const layer = document.getElementById('confetti-layer');
+        for (let i = 0; i < 38; i++) {
+          const el = document.createElement('div');
+          el.className = 'petal-particle';
+          const isGold = i % 2 === 0;
+          el.innerHTML = isGold
+            ? `<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#B08D57" opacity="0.88"/></svg>`
+            : `<svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#C86D75"/></svg>`;
+          el.style.left = `${Math.random() * 96}vw`;
+          el.style.animationDuration = `${2.8 + Math.random() * 2.4}s`;
+          el.style.animationDelay = `${Math.random() * 1.1}s`;
+          layer.appendChild(el);
+          setTimeout(() => el.remove(), 5800);
+        }
+      }
+
+      // ==========================================
+      // 7. MULTI-TOUCH THUMB-STICK & CAMERA ORBIT
+      // ==========================================
+      const joystickZone = document.getElementById('joystick-zone');
+      const joystickKnob = document.getElementById('joystick-knob');
+      let joyTouchId = null;
+
+      function updateThumbStick(clientX, clientY) {
+        const rect = joystickZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = rect.width / 2 - 16;
+
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) {
+          dx = (dx / d) * maxR;
+          dy = (dy / d) * maxR;
+        }
+        joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        STATE.joyX = dx / maxR;
+        STATE.joyY = dy / maxR;
+
+        if (Math.abs(STATE.joyX) > 0.1 || Math.abs(STATE.joyY) > 0.1) {
+          STATE.waypoints = [];
+          STATE.onWaypointsDone = null;
+        }
+      }
+
+      function releaseThumbStick() {
+        joyTouchId = null;
+        STATE.joyX = 0;
+        STATE.joyY = 0;
+        joystickKnob.style.transform = 'translate(0px, 0px)';
+      }
+
+      joystickZone.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (joyTouchId !== null) return;
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateThumbStick(t.clientX, t.clientY);
+      }, { passive: false });
+
+      joystickZone.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            updateThumbStick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          }
+        }
+      }, { passive: false });
+
+      joystickZone.addEventListener('touchend', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) releaseThumbStick();
+        }
+      });
+      joystickZone.addEventListener('touchcancel', releaseThumbStick);
+
+      let camTouchId = null;
+      let prevX = 0, prevY = 0, downX = 0, downY = 0, downTime = 0;
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+
+      function handleSceneTap(clientX, clientY) {
+        if (!STATE.entered) return;
+        pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length > 0) {
+          const hitData = hits[0].object.userData;
+          if (hitData.type === 'plate') {
+            openCatalogModal(hitData.index);
+          } else if (hitData.type === 'rotunda') {
+            openProposalOverlay();
+          }
+        }
+      }
+
+      renderer.domElement.addEventListener('touchstart', (e) => {
+        if (!STATE.entered || camTouchId !== null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier !== joyTouchId) {
+            camTouchId = t.identifier;
+            prevX = downX = t.clientX;
+            prevY = downY = t.clientY;
+            downTime = performance.now();
+            break;
+          }
+        }
+      }, { passive: true });
+
+      renderer.domElement.addEventListener('touchmove', (e) => {
+        if (!STATE.entered) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === camTouchId) {
+            STATE.cameraYaw -= (t.clientX - prevX) * 0.0065;
+            STATE.cameraPitch = Math.max(0.06, Math.min(0.62, STATE.cameraPitch + (t.clientY - prevY) * 0.0045));
+            prevX = t.clientX;
+            prevY = t.clientY;
+          }
+        }
+      }, { passive: true });
+
+      renderer.domElement.addEventListener('touchend', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === camTouchId) {
+            if (Math.hypot(t.clientX - downX, t.clientY - downY) < 12 && performance.now() - downTime < 340) {
+              handleSceneTap(t.clientX, t.clientY);
+            }
+            camTouchId = null;
+          }
+        }
+      });
+
+      let mouseDrag = false;
+      renderer.domElement.addEventListener('mousedown', (e) => {
+        if (!STATE.entered) return;
+        mouseDrag = true;
+        prevX = downX = e.clientX;
+        prevY = downY = e.clientY;
+        downTime = performance.now();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!mouseDrag) return;
+        STATE.cameraYaw -= (e.clientX - prevX) * 0.006;
+        STATE.cameraPitch = Math.max(0.06, Math.min(0.62, STATE.cameraPitch + (e.clientY - prevY) * 0.0045));
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+      window.addEventListener('mouseup', (e) => {
+        if (mouseDrag) {
+          mouseDrag = false;
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && performance.now() - downTime < 320) {
+            handleSceneTap(e.clientX, e.clientY);
+          }
+        }
+      });
+
+      // ==========================================
+      // 8. GUIDED TOUR CHAPTERS (CHAPTERS I – V)
+      // ==========================================
+      const landingScreen = document.getElementById('landing-screen');
+      const exhibitionHud = document.getElementById('exhibition-hud');
+      const dockChapterTag = document.getElementById('dock-chapter-tag');
+      const dockGuidanceText = document.getElementById('dock-guidance-text');
+      const dockPrimaryBtn = document.getElementById('dock-primary-btn');
+      const dockPrimaryLabel = document.getElementById('dock-primary-label');
+      const rionSpeechPill = document.getElementById('rion-speech-pill');
+      const rionSpeechCopy = document.getElementById('rion-speech-copy');
+      const inspectPlateBtn = document.getElementById('inspect-plate-btn');
+      const inspectPlateLabel = document.getElementById('inspect-plate-label');
+
+      function updateChapterIndicators() {
+        const dots = document.getElementById('chapter-dots').children;
+        for (let i = 0; i < dots.length; i++) {
+          if (i === STATE.chapter) {
+            dots[i].className = 'w-3 h-1.5 rounded-full bg-[#1B1917] transition-all duration-300';
+          } else if (i < STATE.chapter) {
+            dots[i].className = 'w-1.5 h-1.5 rounded-full bg-[#B08D57] transition-all duration-300';
+          } else {
+            dots[i].className = 'w-1.5 h-1.5 rounded-full bg-[#1B1917]/20 transition-all duration-300';
+          }
+        }
+
+        if (STATE.chapter === 0) {
+          dockChapterTag.textContent = 'Chapter I · First Memories';
+          dockGuidanceText.textContent = 'Begin our walk down the gallery aisle where every frame holds a piece of us.';
+          dockPrimaryLabel.textContent = 'Continue Tour';
+        } else if (STATE.chapter === 1) {
+          dockChapterTag.textContent = 'Chapter II · Golden Moments';
+          dockGuidanceText.textContent = 'Stroll past the middle gallery plates or tap "View Memory" to admire them.';
+          dockPrimaryLabel.textContent = 'Continue Tour';
+        } else if (STATE.chapter === 2) {
+          dockChapterTag.textContent = 'Chapter III · Our Promises';
+          dockGuidanceText.textContent = 'Approaching the deeper gallery wing where Rion is waiting for you.';
+          dockPrimaryLabel.textContent = 'Continue Tour';
+        } else if (STATE.chapter === 3) {
+          dockChapterTag.textContent = 'Chapter IV · Meeting Rion';
+          dockGuidanceText.textContent = STATE.phase === 'CARRYING'
+            ? 'Rion is carrying you in his arms toward the grand rotunda surprise!'
+            : 'Rion is standing ahead by the velvet runner—walk up to meet him.';
+          dockPrimaryLabel.textContent = STATE.phase === 'CARRYING' ? 'Walk to Grand Finale' : 'Meet Rion';
+        } else {
+          dockChapterTag.textContent = 'Chapter V · The Grand Surprise';
+          dockGuidanceText.textContent = STATE.accepted
+            ? 'Haha, moja korchilam! 😂❤️ Hope this little museum made you smile!'
+            : 'At the grand archway, Rion has one lifelong question to ask you.';
+          dockPrimaryLabel.textContent = STATE.accepted ? 'Replay Exhibition' : 'Open Proposal Card';
+        }
+      }
+
+      dockPrimaryBtn.addEventListener('click', () => {
+        if (STATE.chapter === 0) {
+          dockPrimaryLabel.textContent = 'Walking Wing I...';
+          STATE.waypoints = [
+            new THREE.Vector3(-1.35, 0, 5.4),
+            new THREE.Vector3(1.15, 0, 4.4)
+          ];
+          STATE.onWaypointsDone = () => {
+            STATE.chapter = 1;
+            updateChapterIndicators();
+          };
+        } else if (STATE.chapter === 1) {
+          dockPrimaryLabel.textContent = 'Walking Wing II...';
+          STATE.waypoints = [
+            new THREE.Vector3(-1.25, 0, 0.6),
+            new THREE.Vector3(0.4, 0, -0.4)
+          ];
+          STATE.onWaypointsDone = () => {
+            STATE.chapter = 2;
+            updateChapterIndicators();
+          };
+        } else if (STATE.chapter === 2) {
+          dockPrimaryLabel.textContent = 'Approaching Rion...';
+          STATE.waypoints = [
+            new THREE.Vector3(0.1, 0, -1.35)
+          ];
+          STATE.onWaypointsDone = () => {
+            STATE.chapter = 3;
+            updateChapterIndicators();
+          };
+        } else if (STATE.chapter === 3) {
+          if (STATE.phase !== 'CARRYING') {
+            dockPrimaryLabel.textContent = 'Walking to Rion...';
+            STATE.waypoints = [
+              new THREE.Vector3(rion.root.position.x - 0.45, 0, rion.root.position.z + 0.35)
+            ];
+            STATE.onWaypointsDone = () => startCradleCarry();
+          } else {
+            dockPrimaryLabel.textContent = 'Heading to Rotunda...';
+            STATE.waypoints = [
+              new THREE.Vector3(0.45, 0, -9.8)
+            ];
+            STATE.onWaypointsDone = () => startRotundaProposal();
+          }
+        } else {
+          if (STATE.accepted) resetExhibition();
+          else openProposalOverlay();
+        }
+      });
+
+      document.getElementById('enter-exhibition-btn').addEventListener('click', () => {
+        if (STATE.entered) return;
+        startAmbientPiano();
+        landingScreen.style.opacity = '0';
+        landingScreen.style.pointerEvents = 'none';
+        setTimeout(() => {
+          landingScreen.style.display = 'none';
+          exhibitionHud.classList.remove('hidden');
+          exhibitionHud.classList.add('flex');
+          STATE.entered = true;
+          STATE.phase = 'GALLERY_WALK';
+          STATE.chapter = 0;
+          STATE.cameraYaw = 0;
+          STATE.cameraPitch = 0.16;
+          STATE.cameraDist = 4.3;
+          updateChapterIndicators();
+        }, 620);
+      });
+
+      const freewalkToggleBtn = document.getElementById('freewalk-toggle-btn');
+      const freewalkStickContainer = document.getElementById('freewalk-stick-container');
+      freewalkToggleBtn.addEventListener('click', () => {
+        STATE.freeWalkEnabled = !STATE.freeWalkEnabled;
+        freewalkToggleBtn.setAttribute('aria-pressed', String(STATE.freeWalkEnabled));
+        freewalkToggleBtn.textContent = STATE.freeWalkEnabled ? 'Free Walk: On' : 'Free Walk';
+        freewalkToggleBtn.classList.toggle('bg-[#1B1917]', STATE.freeWalkEnabled);
+        freewalkToggleBtn.classList.toggle('text-[#FBF9F5]', STATE.freeWalkEnabled);
+        freewalkStickContainer.classList.toggle('hidden', !STATE.freeWalkEnabled);
+      });
+
+      document.getElementById('hud-audio-btn').addEventListener('click', () => {
+        if (STATE.audioOn) stopAmbientPiano();
+        else startAmbientPiano();
+      });
+
+      function startCradleCarry() {
+        if (STATE.phase === 'CARRYING' || STATE.phase === 'PROPOSAL' || STATE.phase === 'CELEBRATION') return;
+        STATE.phase = 'CARRYING';
+        STATE.chapter = 3;
+        updateChapterIndicators();
+
+        rionSpeechCopy.textContent = 'Carrying you forever 💕';
+        rionSpeechPill.classList.remove('hidden');
+
+        rion.leftArmPivot.rotation.x = -Math.PI / 2.15;
+        rion.rightArmPivot.rotation.x = -Math.PI / 2.15;
+      }
+
+      function startRotundaProposal() {
+        if (STATE.accepted) return;
+        STATE.phase = 'PROPOSAL';
+        STATE.chapter = 4;
+        STATE.waypoints = [];
+        STATE.onWaypointsDone = null;
+        updateChapterIndicators();
+
+        // Set Tasmim down gently before the Grand Finale Archway
+        tasmim.root.position.set(0.62, 0, -10.15);
+        tasmim.root.rotation.set(0, -0.45, 0);
+        tasmim.leftLegPivot.rotation.x = 0;
+        tasmim.rightLegPivot.rotation.x = 0;
+        tasmim.leftArmPivot.rotation.x = 0;
+        tasmim.rightArmPivot.rotation.x = 0;
+
+        // Rion drops to one knee with velvet ring box
+        rion.root.position.set(-0.62, 0, -10.15);
+        rion.root.rotation.set(0, 0.72, 0);
+        rion.upperBody.position.y = 0.50;
+        rion.leftLegPivot.rotation.x = -Math.PI / 2.1;
+        rion.rightLegPivot.rotation.x = Math.PI / 2.2;
+        rion.rightArmPivot.rotation.x = -Math.PI / 2.25;
+        rion.leftArmPivot.rotation.x = -0.25;
+        rion.ringBox.visible = true;
+
+        STATE.cameraYaw = 0.18;
+        STATE.cameraPitch = 0.14;
+        STATE.cameraDist = 4.2;
+
+        rionSpeechCopy.textContent = 'Please say yes 💍';
+        rionSpeechPill.classList.remove('hidden');
+
+        setTimeout(() => {
+          if (STATE.phase === 'PROPOSAL' && !STATE.accepted) {
+            openProposalOverlay();
+          }
+        }, 1250);
+      }
+
+      // Proposal Overlay & Interactive Yes/No Logic
+      const proposalOverlay = document.getElementById('proposal-overlay');
+      const yesForeverBtn = document.getElementById('yes-forever-btn');
+      const noPlayfulBtn = document.getElementById('no-playful-btn');
+      const proposalHeadline = document.getElementById('proposal-headline');
+      const proposalAffectionNote = document.getElementById('proposal-affection-note');
+      const proposalAcceptedMonogram = document.getElementById('proposal-accepted-monogram');
+
+      function openProposalOverlay() {
+        proposalOverlay.classList.remove('hidden');
+        proposalOverlay.classList.add('flex');
+      }
+
+      document.getElementById('close-proposal-overlay-btn').addEventListener('click', () => {
+        proposalOverlay.classList.add('hidden');
+        proposalOverlay.classList.remove('flex');
+      });
+
+      noPlayfulBtn.addEventListener('click', () => {
+        const prompt = WITTY_NO_PROMPTS[Math.min(STATE.noPressCount, WITTY_NO_PROMPTS.length - 1)];
+        STATE.noPressCount++;
+        proposalAffectionNote.textContent = prompt;
+        proposalAffectionNote.classList.add('text-[#C86D75]');
+
+        const scaleYes = 1 + STATE.noPressCount * 0.13;
+        yesForeverBtn.style.transform = `scale(${Math.min(1.45, scaleYes)})`;
+
+        if (STATE.noPressCount >= 4) {
+          noPlayfulBtn.classList.add('hidden');
+          yesForeverBtn.style.transform = 'scale(1.12)';
+          yesForeverBtn.classList.add('w-full');
+        } else {
+          const shiftX = (STATE.noPressCount % 2 === 0 ? 1 : -1) * 14;
+          const shrinkNo = Math.max(0.72, 1 - STATE.noPressCount * 0.09);
+          noPlayfulBtn.style.transform = `translateX(${shiftX}px) scale(${shrinkNo})`;
+        }
+      });
+
+      yesForeverBtn.addEventListener('click', () => {
+        STATE.accepted = true;
+        playChimeCelebration();
+
+        proposalHeadline.textContent = 'Haha, moja korchilam! 😂❤️';
+        proposalAffectionNote.textContent = 'Just messing with you — hope this little museum made you smile! ✨';
+        proposalAffectionNote.classList.remove('text-[#C86D75]');
+        proposalAcceptedMonogram.textContent = 'Rion & Tasmim · Pure Fun & Smiles ✨';
+        proposalAcceptedMonogram.classList.remove('hidden');
+        document.getElementById('proposal-actions').classList.add('hidden');
+
+        updateRotundaWallTexture(true);
+
+        setTimeout(() => {
+          proposalOverlay.classList.add('hidden');
+          proposalOverlay.classList.remove('flex');
+          enterCelebrationEmbrace();
+        }, 2400);
+      });
+
+      function enterCelebrationEmbrace() {
+        STATE.phase = 'CELEBRATION';
+        STATE.chapter = 4;
+        updateChapterIndicators();
+
+        rionSpeechCopy.textContent = 'Haha, moja korchilam! 😂❤️';
+        rionSpeechPill.classList.remove('hidden');
+        rion.ringBox.visible = false;
+        rion.upperBody.position.y = 0.88;
+        rion.leftLegPivot.rotation.x = 0;
+        rion.rightLegPivot.rotation.x = 0;
+
+        document.getElementById('keepsake-banner').classList.remove('hidden');
+        spawnGalleryHearts();
+        spawn2DRoseGoldConfetti();
+
+        STATE.cameraYaw = 0.04;
+        STATE.cameraPitch = 0.14;
+        STATE.cameraDist = 4.2;
+      }
+
+      function resetExhibition() {
+        STATE.phase = 'GALLERY_WALK';
+        STATE.chapter = 0;
+        STATE.noPressCount = 0;
+        STATE.accepted = false;
+        STATE.waypoints = [];
+        STATE.onWaypointsDone = null;
+        STATE.carryLockTimer = 2.0;
+
+        tasmim.root.position.set(0, 0, 8.2);
+        tasmim.root.rotation.set(0, Math.PI, 0);
+        tasmim.leftArmPivot.rotation.set(0, 0, 0);
+        tasmim.rightArmPivot.rotation.set(0, 0, 0);
+
+        rion.root.position.set(0.78, 0, -2.6);
+        rion.root.rotation.set(0, -0.22, 0);
+        rion.upperBody.position.y = 0.88;
+        rion.leftLegPivot.rotation.set(0, 0, 0);
+        rion.rightLegPivot.rotation.set(0, 0, 0);
+        rion.leftArmPivot.rotation.set(0, 0, 0);
+        rion.rightArmPivot.rotation.set(0, 0, 0);
+        rion.ringBox.visible = false;
+
+        rionSpeechPill.classList.add('hidden');
+        document.getElementById('keepsake-banner').classList.add('hidden');
+        clearGalleryHearts();
+        updateRotundaWallTexture(false);
+
+        proposalHeadline.textContent = 'Will you marry me, Tasmim? 💍';
+        proposalAffectionNote.textContent = 'Every gallery wall in this museum leads to you.';
+        proposalAffectionNote.classList.remove('text-[#C86D75]');
+        proposalAcceptedMonogram.textContent = 'Rion ♥ Tasmim · Forever';
+        proposalAcceptedMonogram.classList.add('hidden');
+        document.getElementById('proposal-actions').classList.remove('hidden');
+        yesForeverBtn.style.transform = '';
+        yesForeverBtn.classList.remove('w-full');
+        noPlayfulBtn.classList.remove('hidden');
+        noPlayfulBtn.style.transform = '';
+
+        STATE.cameraYaw = 0;
+        STATE.cameraPitch = 0.16;
+        STATE.cameraDist = 4.3;
+        updateChapterIndicators();
+      }
+
+      document.getElementById('hud-reset-btn').addEventListener('click', resetExhibition);
+      document.getElementById('banner-replay-btn').addEventListener('click', resetExhibition);
+      document.getElementById('banner-memories-btn').addEventListener('click', () => openCatalogModal(0));
+
+      // ==========================================
+      // 9. POLAROID MEMORY VIEWER & 6-CARD CUSTOMIZER
+      // ==========================================
+      const catalogModal = document.getElementById('catalog-modal');
+
+      function openCatalogModal(idx) {
+        STATE.activePlateIdx = (idx + GALLERY_PLATES.length) % GALLERY_PLATES.length;
+        const plate = GALLERY_PLATES[STATE.activePlateIdx];
+        document.getElementById('catalog-plate-num').textContent = `${plate.plateNum} · ${plate.year}`;
+        document.getElementById('catalog-date').textContent = plate.year;
+        document.getElementById('catalog-title').textContent = plate.title;
+        document.getElementById('catalog-artwork-img').src = plate.dataUrl;
+        document.getElementById('catalog-caption').textContent = `"${plate.caption}"`;
+        catalogModal.classList.remove('hidden');
+        catalogModal.classList.add('flex');
+      }
+
+      document.getElementById('close-catalog-btn').addEventListener('click', () => {
+        catalogModal.classList.add('hidden');
+        catalogModal.classList.remove('flex');
+      });
+      document.getElementById('catalog-prev-btn').addEventListener('click', () => openCatalogModal(STATE.activePlateIdx - 1));
+      document.getElementById('catalog-next-btn').addEventListener('click', () => openCatalogModal(STATE.activePlateIdx + 1));
+
+      function renderPlateCanvasFromImage(img, idx, callback) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 800;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#FAF7F0';
+        ctx.fillRect(0, 0, 640, 800);
+
+        const mx = 48, my = 48, mw = 544, mh = 640;
+        const targetRatio = mw / mh;
+        const imgRatio = img.width / img.height;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        if (imgRatio > targetRatio) {
+          sw = img.height * targetRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / targetRatio;
+          sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, mx, my, mw, mh);
+
+        ctx.strokeStyle = 'rgba(176, 141, 87, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(mx, my, mw, mh);
+
+        ctx.fillStyle = '#8A8075';
+        ctx.font = '600 16px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${GALLERY_PLATES[idx].plateNum} · ${GALLERY_PLATES[idx].year}`, 320, 728);
+
+        ctx.fillStyle = '#1B1917';
+        ctx.font = 'italic 26px Georgia, serif';
+        ctx.fillText(GALLERY_PLATES[idx].title, 320, 764);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+
+        GALLERY_PLATES[idx].customImg = img;
+        GALLERY_PLATES[idx].dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        GALLERY_PLATES[idx].mesh.material.map = tex;
+        GALLERY_PLATES[idx].mesh.material.needsUpdate = true;
+
+        if (GALLERY_PLATES[idx].plaqueMesh) {
+          GALLERY_PLATES[idx].plaqueMesh.material.map = createWallPlaqueTexture(
+            GALLERY_PLATES[idx].plateNum,
+            GALLERY_PLATES[idx].title,
+            GALLERY_PLATES[idx].year
+          );
+          GALLERY_PLATES[idx].plaqueMesh.material.needsUpdate = true;
+        }
+
+        if (callback) callback();
+      }
+
+      function updatePlateWithCustomPhoto(file, idx, callback) {
+        if (!file || !GALLERY_PLATES[idx]) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => renderPlateCanvasFromImage(img, idx, callback);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function refreshPlateCaptionOnly(idx) {
+        const plate = GALLERY_PLATES[idx];
+        if (plate.customImg) {
+          renderPlateCanvasFromImage(plate.customImg, idx);
+        } else {
+          const artCanvas = createBespokeEditorialArtwork(idx, plate);
+          plate.dataUrl = artCanvas.toDataURL('image/png');
+          const tex = new THREE.CanvasTexture(artCanvas);
+          tex.encoding = THREE.sRGBEncoding;
+          plate.mesh.material.map = tex;
+          plate.mesh.material.needsUpdate = true;
+
+          if (plate.plaqueMesh) {
+            plate.plaqueMesh.material.map = createWallPlaqueTexture(plate.plateNum, plate.title, plate.year);
+            plate.plaqueMesh.material.needsUpdate = true;
+          }
+        }
+      }
+
+      const customizerSheet = document.getElementById('customizer-sheet');
+      const customizerGrid = document.getElementById('customizer-grid');
+
+      function renderCustomizerThumbnails() {
+        customizerGrid.innerHTML = '';
+        GALLERY_PLATES.forEach((plate, idx) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl bg-[#F3EDE2] hairline-gold p-2 flex flex-col gap-1.5';
+          card.innerHTML = `
+            <label class="w-full aspect-[4/4] rounded-xl overflow-hidden bg-white relative cursor-pointer block">
+              <img src="${plate.dataUrl}" alt="${plate.title}" class="w-full h-full object-cover" />
+              <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-[#1B1917]/85 text-[#FBF9F5] text-[9px] font-semibold">Change Photo</span>
+              <input type="file" accept="image/*" class="hidden" data-file-idx="${idx}" />
+            </label>
+            <input type="text" value="${plate.title}" data-title-idx="${idx}" aria-label="Plate Title" class="w-full px-2 py-1 rounded-lg bg-[#FBF9F5] hairline-gold text-[11px] font-semibold text-[#1B1917] focus:outline-none" />
+            <input type="text" value="${plate.caption}" data-cap-idx="${idx}" aria-label="Plate Caption" class="w-full px-2 py-1 rounded-lg bg-[#FBF9F5] hairline-gold text-[10px] text-[#574F46] focus:outline-none" />
+          `;
+          customizerGrid.appendChild(card);
+        });
+
+        customizerGrid.querySelectorAll('input[type="file"]').forEach((input) => {
+          input.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            const idx = parseInt(e.target.dataset.fileIdx, 10);
+            updatePlateWithCustomPhoto(file, idx, renderCustomizerThumbnails);
+          });
+        });
+
+        customizerGrid.querySelectorAll('input[data-title-idx]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const idx = parseInt(e.target.dataset.titleIdx, 10);
+            GALLERY_PLATES[idx].title = e.target.value || `Memory ${idx + 1}`;
+            refreshPlateCaptionOnly(idx);
+          });
+        });
+
+        customizerGrid.querySelectorAll('input[data-cap-idx]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const idx = parseInt(e.target.dataset.capIdx, 10);
+            GALLERY_PLATES[idx].caption = e.target.value;
+          });
+        });
+      }
+
+      function openCustomizerSheet() {
+        renderCustomizerThumbnails();
+        customizerSheet.classList.remove('hidden');
+        customizerSheet.classList.add('flex');
+      }
+
+      document.getElementById('bulk-photos-input').addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        files.slice(0, GALLERY_PLATES.length).forEach((file, idx) => {
+          updatePlateWithCustomPhoto(file, idx, () => {
+            if (idx === Math.min(files.length, GALLERY_PLATES.length) - 1) {
+              renderCustomizerThumbnails();
+            }
+          });
+        });
+      });
+
+      document.getElementById('landing-customize-btn').addEventListener('click', openCustomizerSheet);
+      document.getElementById('hud-photos-btn').addEventListener('click', openCustomizerSheet);
+      document.getElementById('close-customizer-btn').addEventListener('click', () => {
+        customizerSheet.classList.add('hidden');
+        customizerSheet.classList.remove('flex');
+      });
+      document.getElementById('apply-customizer-btn').addEventListener('click', () => {
+        customizerSheet.classList.add('hidden');
+        customizerSheet.classList.remove('flex');
+      });
+
+      // ==========================================
+      // 10. SMOOTH 60FPS ANIMATION & CAMERA TRACKING
+      // ==========================================
+      const clock = new THREE.Clock();
+      const projVec = new THREE.Vector3();
+
+      function clampToGalleryBounds(pos) {
+        pos.x = Math.max(-6.1, Math.min(6.1, pos.x));
+        pos.z = Math.max(-11.4, Math.min(12.0, pos.z));
+      }
+
+      function updateSpeechPillPosition() {
+        if (!STATE.entered || rionSpeechPill.classList.contains('hidden')) return;
+        projVec.set(rion.root.position.x, rion.upperBody.position.y + 1.44, rion.root.position.z);
+        projVec.project(camera);
+        if (projVec.z < 1) {
+          const sx = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+          const sy = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+          rionSpeechPill.style.left = `${sx}px`;
+          rionSpeechPill.style.top = `${sy}px`;
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        if (STATE.carryLockTimer > 0) STATE.carryLockTimer -= dt;
+
+        // Atmospheric Landing Gallery Pan before entering
+        if (!STATE.entered && STATE.phase === 'LANDING_PAN') {
+          const panX = Math.sin(elapsed * 0.25) * 2.2;
+          const panZ = 6.5 - Math.cos(elapsed * 0.2) * 2.5;
+          camera.position.set(panX, 2.6, panZ);
+          camera.lookAt(0, 2.2, -6.0);
+          renderer.render(scene, camera);
+          return;
+        }
+
+        let moveX = 0;
+        let moveZ = 0;
+
+        if (STATE.entered && (STATE.phase === 'GALLERY_WALK' || STATE.phase === 'CARRYING')) {
+          if (STATE.waypoints.length > 0) {
+            const moverPos = STATE.phase === 'CARRYING' ? rion.root.position : tasmim.root.position;
+            const targetWp = STATE.waypoints[0];
+            const delta = new THREE.Vector3().subVectors(targetWp, moverPos);
+            delta.y = 0;
+
+            if (delta.length() > 0.2) {
+              delta.normalize();
+              moveX = delta.x;
+              moveZ = delta.z;
+            } else {
+              STATE.waypoints.shift();
+              if (STATE.waypoints.length === 0 && STATE.onWaypointsDone) {
+                const doneCb = STATE.onWaypointsDone;
+                STATE.onWaypointsDone = null;
+                doneCb();
+              }
+            }
+          } else if (STATE.freeWalkEnabled && (Math.abs(STATE.joyX) > 0.08 || Math.abs(STATE.joyY) > 0.08)) {
+            const sinY = Math.sin(STATE.cameraYaw);
+            const cosY = Math.cos(STATE.cameraYaw);
+            moveX = STATE.joyX * cosY + STATE.joyY * sinY;
+            moveZ = -STATE.joyX * sinY + STATE.joyY * cosY;
+            const len = Math.hypot(moveX, moveZ);
+            if (len > 1) {
+              moveX /= len;
+              moveZ /= len;
+            }
+          }
+        }
+
+        const isMoving = Math.hypot(moveX, moveZ) > 0.05;
+
+        // 1. GALLERY WALK PHASE
+        if (STATE.entered && STATE.phase === 'GALLERY_WALK') {
+          rion.upperBody.position.y = 0.88 + Math.sin(elapsed * 2.4) * 0.012;
+
+          if (isMoving) {
+            const speed = 3.0;
+            tasmim.root.position.x += moveX * speed * dt;
+            tasmim.root.position.z += moveZ * speed * dt;
+            clampToGalleryBounds(tasmim.root.position);
+
+            const targetAngle = Math.atan2(moveX, moveZ);
+            let angleDiff = targetAngle - tasmim.root.rotation.y;
+            while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+            while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+            tasmim.root.rotation.y += angleDiff * 10 * dt;
+
+            const stride = Math.sin(elapsed * 9.5) * 0.46;
+            tasmim.leftLegPivot.rotation.x = stride;
+            tasmim.rightLegPivot.rotation.x = -stride;
+            tasmim.leftArmPivot.rotation.x = -stride * 0.55;
+            tasmim.rightArmPivot.rotation.x = stride * 0.55;
+          } else {
+            tasmim.leftLegPivot.rotation.x *= 0.82;
+            tasmim.rightLegPivot.rotation.x *= 0.82;
+            tasmim.leftArmPivot.rotation.x *= 0.82;
+            tasmim.rightArmPivot.rotation.x *= 0.82;
+          }
+
+          const distRion = tasmim.root.position.distanceTo(rion.root.position);
+          const distRotunda = tasmim.root.position.distanceTo(new THREE.Vector3(0, 0, -10.5));
+
+          if (distRion < 1.3 && STATE.carryLockTimer <= 0) {
+            startCradleCarry();
+          } else if (distRotunda < 2.5) {
+            startRotundaProposal();
+          }
+
+          // Contextual "View Memory" Pill near any wall frame
+          let nearestIdx = -1;
+          let minPlateDist = 3.6;
+          GALLERY_PLATES.forEach((p, idx) => {
+            const d = Math.hypot(tasmim.root.position.x - p.pos.x, tasmim.root.position.z - p.pos.z);
+            if (d < minPlateDist) {
+              minPlateDist = d;
+              nearestIdx = idx;
+            }
+          });
+
+          if (nearestIdx !== -1) {
+            inspectPlateBtn.classList.remove('hidden');
+            inspectPlateLabel.textContent = `View Memory · ${GALLERY_PLATES[nearestIdx].title}`;
+            inspectPlateBtn.onclick = () => openCatalogModal(nearestIdx);
+          } else {
+            inspectPlateBtn.classList.add('hidden');
+          }
+        }
+
+        // 2. CRADLE CARRY PHASE (Chapter IV)
+        if (STATE.entered && STATE.phase === 'CARRYING') {
+          inspectPlateBtn.classList.add('hidden');
+          if (isMoving) {
+            const speed = 2.9;
+            rion.root.position.x += moveX * speed * dt;
+            rion.root.position.z += moveZ * speed * dt;
+            clampToGalleryBounds(rion.root.position);
+
+            const targetAngle = Math.atan2(moveX, moveZ);
+            let angleDiff = targetAngle - rion.root.rotation.y;
+            while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+            while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+            rion.root.rotation.y += angleDiff * 10 * dt;
+
+            const stride = Math.sin(elapsed * 8.8) * 0.40;
+            rion.leftLegPivot.rotation.x = stride;
+            rion.rightLegPivot.rotation.x = -stride;
+          } else {
+            rion.leftLegPivot.rotation.x *= 0.82;
+            rion.rightLegPivot.rotation.x *= 0.82;
+          }
+
+          const fwdX = Math.sin(rion.root.rotation.y) * 0.40;
+          const fwdZ = Math.cos(rion.root.rotation.y) * 0.40;
+          tasmim.root.position.set(
+            rion.root.position.x + fwdX,
+            0.55 + Math.sin(elapsed * 3.8) * 0.02,
+            rion.root.position.z + fwdZ
+          );
+          tasmim.root.rotation.y = rion.root.rotation.y + Math.PI / 2;
+          tasmim.root.rotation.z = 0.22;
+          tasmim.leftLegPivot.rotation.x = -0.34;
+          tasmim.rightLegPivot.rotation.x = -0.34;
+
+          if (rion.root.position.distanceTo(new THREE.Vector3(0, 0, -10.2)) < 2.5) {
+            startRotundaProposal();
+          }
+        }
+
+        // 3. CELEBRATION EMBRACE PHASE (Chapter V)
+        if (STATE.entered && STATE.phase === 'CELEBRATION') {
+          inspectPlateBtn.classList.add('hidden');
+          tasmim.root.position.lerp(new THREE.Vector3(0.23, 0, -10.15), 3.5 * dt);
+          rion.root.position.lerp(new THREE.Vector3(-0.23, 0, -10.15), 3.5 * dt);
+
+          if (tasmim.root.position.distanceTo(rion.root.position) < 0.58) {
+            tasmim.root.rotation.y = -Math.PI / 2 + 0.14;
+            rion.root.rotation.y = Math.PI / 2 - 0.14;
+
+            rion.leftArmPivot.rotation.x = -Math.PI / 2.4;
+            rion.leftArmPivot.rotation.z = -0.34;
+            rion.rightArmPivot.rotation.x = -Math.PI / 2.4;
+            rion.rightArmPivot.rotation.z = 0.34;
+
+            tasmim.leftArmPivot.rotation.x = -Math.PI / 2.5;
+            tasmim.rightArmPivot.rotation.x = -Math.PI / 2.5;
+          }
+
+          galleryHearts.forEach((h) => {
+            h.position.y -= h.userData.vy;
+            h.position.x += Math.sin(elapsed * 1.8 + h.position.y) * 0.007;
+            h.rotation.x += h.userData.spin;
+            h.rotation.y += h.userData.spin;
+            if (h.position.y < 0.1) h.position.y = 6.2;
+          });
+        }
+
+        // Smooth Third-Person Cinematic Camera
+        let focusPoint;
+        if (STATE.phase === 'PROPOSAL' || STATE.phase === 'CELEBRATION') {
+          focusPoint = new THREE.Vector3(0, 1.48, -10.5);
+        } else if (STATE.phase === 'CARRYING') {
+          focusPoint = new THREE.Vector3(rion.root.position.x, rion.root.position.y + 1.35, rion.root.position.z);
+        } else {
+          focusPoint = new THREE.Vector3(tasmim.root.position.x, tasmim.root.position.y + 1.35, tasmim.root.position.z);
+        }
+
+        const cx = focusPoint.x + Math.sin(STATE.cameraYaw) * Math.cos(STATE.cameraPitch) * STATE.cameraDist;
+        const cy = focusPoint.y + Math.sin(STATE.cameraPitch) * STATE.cameraDist;
+        const cz = focusPoint.z + Math.cos(STATE.cameraYaw) * Math.cos(STATE.cameraPitch) * STATE.cameraDist;
+
+        camera.position.lerp(new THREE.Vector3(cx, cy, cz), 7.2 * dt);
+        camera.lookAt(focusPoint);
+
+        updateSpeechPillPosition();
+        renderer.render(scene, camera);
+      }
+
+      function onViewportResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      }
+      window.addEventListener('resize', onViewportResize);
+      window.addEventListener('orientationchange', () => setTimeout(onViewportResize, 120));
+
+      window.onload = function () {
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
